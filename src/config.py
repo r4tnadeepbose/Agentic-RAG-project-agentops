@@ -220,7 +220,7 @@ class Settings(BaseConfigSettings):
 
     # Groq (OpenAI-compatible cloud API, generous free tier; provider="groq")
     groq_api_key: str = ""
-    groq_model: str = "llama-3.1-8b-instant"
+    groq_model: str = "openai/gpt-oss-20b"
     groq_timeout: int = 120
 
     # LLM provider: "openai" or "bedrock"
