@@ -273,7 +273,7 @@ class ColangGuardrailsService:
 
     def _has_research_signal(self, qn: str) -> bool:
         research_signals = [
-            "arxiv", "paper", "research", "study", "model", "transformer", "attention",
+            "arxiv", "paper", "article", "research", "study", "model", "transformer", "attention",
             "llm", "language model", "neural", "deep learning", "machine learning",
             "dataset", "benchmark", "training", "fine-tune", "finetune", "inference",
             "nlp", "computer vision", "diffusion", "rag", "retrieval", "embedding",
@@ -282,6 +282,8 @@ class ColangGuardrailsService:
             "rnn", "lstm", "graph neural", "reinforcement learning", "rlhf", "prompt",
             "citation", "abstract", "methodology", "experiment", "baseline", "state of the art",
             "sota", "loss", "accuracy", "f1", "evaluation", "architecture",
+            "title", "author", "who wrote", "published", "journal", "conference",
+            "bleu", "score", "result", "figure", "table", "method",
         ]
         return any(s in qn for s in research_signals)
 
