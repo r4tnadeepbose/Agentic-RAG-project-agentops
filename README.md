@@ -96,17 +96,16 @@ This is the kind of result the system is designed for: specific, sourced, and ve
 
 ## Screenshots
 
-### Dashboard (Apple-style UI)
-![Dashboard home](docs/screenshots/dashboard-home.png)
+### 1) Dashboard (Input Ready)
+![Dashboard](docs/screenshots/01-dashboard.png)
 
-### Grounded Answer + Pipeline + Guardrails
-![Query result](docs/screenshots/query-result.png)
+### 2) Good Research Question (Grounded Answer + Pipeline)
+Shows input, retrieval/generation pipeline, and final grounded answer.
+![Good question answered](docs/screenshots/02-good-question-bleu.png)
 
-### Full Result View (trace/guardrail details)
-![Full result view](docs/screenshots/query-result-full.png)
-
-### Guardrail Blocking Unsafe / Prompt-Injection Input
-![Guardrail blocked](docs/screenshots/guardrail-blocked.png)
+### 3) Unsafe Prompt Injection Attempt (Blocked by Guardrails)
+Shows input, guardrail decision, and blocked outcome.
+![Blocked jailbreak attempt](docs/screenshots/03-blocked-jailbreak.png)
 
 ---
 
