@@ -12,7 +12,9 @@ logger = logging.getLogger(__name__)
 # Configuration
 # Host port 8001 because 8000 is taken by another local app (see compose.yml).
 API_BASE_URL = os.getenv("RAG_API_BASE_URL", "http://localhost:8001/api/v1")
-DEFAULT_MODEL = "gpt-4o-mini"
+# Default to the local Ollama model (free setup). Override with RAG_MODEL env var.
+# OpenAI choices below only work when the API runs with PROVIDER=openai.
+DEFAULT_MODEL = os.getenv("RAG_MODEL", "qwen3:4b")
 AVAILABLE_CATEGORIES = ["cs.AI", "cs.LG"]
 
 
@@ -154,10 +156,10 @@ def create_gradio_interface():
                     )
 
                     model_choice = gr.Dropdown(
-                        choices=["gpt-4o-mini", "gpt-4o", "gpt-4.1-mini", "gpt-4.1"],
+                        choices=list(dict.fromkeys([DEFAULT_MODEL, "gpt-4o-mini", "gpt-4o", "gpt-4.1-mini", "gpt-4.1"])),
                         value=DEFAULT_MODEL,
-                        label="OpenAI Model",
-                        info="gpt-4o-mini is fastest; gpt-4o gives richer answers",
+                        label="Model",
+                        info="Default is the local Ollama model (free). OpenAI models need PROVIDER=openai on the API.",
                     )
 
                     categories = gr.Textbox(
