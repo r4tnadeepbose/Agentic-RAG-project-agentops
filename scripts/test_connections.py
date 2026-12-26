@@ -109,6 +109,11 @@ async def check_langfuse(settings):
 
 
 async def main():
+    # Windows consoles default to cp1252, which cannot encode ─/✅ — force UTF-8.
+    try:
+        sys.stdout.reconfigure(encoding="utf-8")
+    except Exception:
+        pass
     settings = get_settings()
     provider = (settings.provider or "openai").lower()
     embedding_provider = (settings.embedding_provider or "local").lower()
