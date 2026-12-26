@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>arXiv Paper Curator</title>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
 <style>
   :root{
     --bg:#f5f5f7; --surface:#ffffff; --surface2:#fbfbfd; --surface3:#f2f2f7;
@@ -82,7 +84,18 @@
   .step.skipped .s{color:var(--muted)}
   .pulse{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);margin-right:8px;vertical-align:middle;animation:pulse 1s infinite}
   @keyframes pulse{0%{transform:scale(1);opacity:1}100%{transform:scale(2);opacity:0}}
-  .answer{font-size:17px;line-height:1.65;white-space:pre-wrap;min-height:40px;color:var(--text);letter-spacing:-.01em}
+  .answer{font-size:17px;line-height:1.7;min-height:40px;color:var(--text);letter-spacing:-.01em}
+  .answer p{margin:0 0 12px}
+  .answer p:last-child{margin-bottom:0}
+  .answer ul,.answer ol{margin:8px 0 12px 20px;padding:0}
+  .answer li{margin:6px 0}
+  .answer code{background:#f2f2f7;padding:2px 6px;border-radius:6px;font-size:.92em}
+  .answer pre{background:#f5f5f7;border:1px solid var(--line2);border-radius:12px;padding:14px;overflow:auto}
+  .answer table{border-collapse:collapse;width:100%;margin:10px 0;font-size:14px}
+  .answer th,.answer td{border:1px solid var(--line2);padding:10px 12px;text-align:left;vertical-align:top}
+  .answer th{background:#f5f5f7;font-weight:600}
+  .answer h1,.answer h2,.answer h3{margin:14px 0 8px;line-height:1.25;letter-spacing:-.01em}
+  .answer h1{font-size:24px}.answer h2{font-size:20px}.answer h3{font-size:17px}
   .meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
   .tag{font-size:12px;padding:6px 12px;border-radius:980px;background:var(--surface3);border:1px solid var(--line2);color:var(--muted);font-weight:500}
   .tag.good{color:var(--green);background:var(--green-bg);border-color:#cfe8d6}
@@ -220,6 +233,17 @@
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '');
 const pretty = o => { try { return JSON.stringify(o, null, 2); } catch { return esc(o); } };
+function renderAnswer(md){
+  const text = String(md ?? '');
+  try {
+    if (window.marked && window.DOMPurify) {
+      const html = marked.parse(text, { breaks: true, gfm: true });
+      return DOMPurify.sanitize(html);
+    }
+  } catch {}
+  return esc(text).replace(/\n/g, '<br>');
+}
+function setAnswer(md){ $("answer").innerHTML = renderAnswer(md); }
 $("topk").oninput = e => $("topkVal").textContent = e.target.value;
 document.querySelectorAll('.chip').forEach(c => c.onclick = () => { $("q").value = c.dataset.q; $("q").focus(); });
 $("q").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ask(); } };
@@ -333,7 +357,7 @@ async function ask(){
   const body = { query, top_k: Number($("topk").value), use_hybrid: $("hybrid").checked };
   const prov = $("provider").value; if (prov) body.provider = prov;
   $("errorBox").classList.add('hidden'); $("errorBox").textContent='';
-  $("answer").textContent = 'Thinking…';
+  setAnswer('Thinking…');
   $("meta").innerHTML=''; $("sources").innerHTML=''; $("guardBox").classList.add('hidden'); $("reqBox").classList.add('hidden'); $("resBox").classList.add('hidden');
   $("askBtn").disabled = true; $("resultMeta").textContent = 'Running…';
   setRunningPipeline(agentic);
@@ -350,7 +374,7 @@ async function ask(){
     showJson({url,method:'POST',body}, j);
     if (!r.ok) throw new Error(j.detail || raw.slice(0,300));
 
-    $("answer").textContent = j.answer || '(empty answer)';
+    setAnswer(j.answer || '(empty answer)');
     const blocked = (j.guardrail_score===0) || String(j.guardrail_filter||'').toLowerCase().includes('blocked') || String(j.output_guardrail_filter||'').toLowerCase().includes('blocked');
     setMeta([
       {text:`mode: ${mode}`},
@@ -407,7 +431,7 @@ function loadItem(item){
   const mode = item.type === 'agentic' ? 'agentic' : 'ask';
   const resp = item.response || {};
   $("q").value = item.query || '';
-  $("answer").textContent = item.answer || '(no answer)';
+  setAnswer(item.answer || '(no answer)');
   $("errorBox").classList.add('hidden');
   showJson(item.request || {}, resp);
   const blocked = !!item.guardrail_blocked || String(item.guardrail_filter||'').toLowerCase().includes('blocked');
