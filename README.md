@@ -94,6 +94,20 @@ flowchart TD
 
 This is the kind of result the system is designed for: specific, sourced, and verifiable.
 
+## Screenshots
+
+### Dashboard (Apple-style UI)
+![Dashboard home](docs/screenshots/dashboard-home.png)
+
+### Grounded Answer + Pipeline + Guardrails
+![Query result](docs/screenshots/query-result.png)
+
+### Full Result View (trace/guardrail details)
+![Full result view](docs/screenshots/query-result-full.png)
+
+### Guardrail Blocking Unsafe / Prompt-Injection Input
+![Guardrail blocked](docs/screenshots/guardrail-blocked.png)
+
 ---
 
 ## Quick Start (Local)
