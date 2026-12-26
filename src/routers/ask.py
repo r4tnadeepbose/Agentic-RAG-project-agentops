@@ -3,6 +3,7 @@ import logging
 import time
 from typing import Dict, List
 
+import logfire
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import StreamingResponse
 from src.dependencies import CacheDep, EmbeddingsDep, LangfuseDep, LLMDep, OpenSearchDep, get_llm_client_for_provider
@@ -109,6 +110,12 @@ async def ask_question(
                     cached_response = await cache_client.find_cached_response(request)
                     if cached_response:
                         logger.info("Returning cached response for exact query match")
+                        logfire.info(
+                            "rag.ask cache_hit",
+                            request=request.model_dump(),
+                            response=cached_response.model_dump(),
+                            cached=True,
+                        )
                         return cached_response
                 except Exception as e:
                     logger.warning(f"Cache check failed, proceeding with normal flow: {e}")
@@ -194,6 +201,13 @@ async def ask_question(
                 except Exception as e:
                     logger.warning(f"Failed to store response in cache: {e}")
 
+            logfire.info(
+                "rag.ask response",
+                request=request.model_dump(),
+                response=response.model_dump(),
+                duration_s=round(time.time() - start_time, 3),
+                cached=False,
+            )
             return response
 
         except Exception as e:
@@ -246,6 +260,12 @@ async def ask_question_stream(
 
                             # Send completion signal with just the final answer
                             yield f"data: {json.dumps({'answer': cached_response.answer, 'done': True})}\n\n"
+                            logfire.info(
+                                "rag.stream cache_hit",
+                                request=request.model_dump(),
+                                response=cached_response.model_dump(),
+                                cached=True,
+                            )
                             return
                     except Exception as e:
                         logger.warning(f"Cache check failed, proceeding with normal flow: {e}")
@@ -304,6 +324,20 @@ async def ask_question_stream(
                         await cache_client.store_response(request, response_to_cache)
                     except Exception as e:
                         logger.warning(f"Failed to store streaming response in cache: {e}")
+
+                logfire.info(
+                    "rag.stream response",
+                    request=request.model_dump(),
+                    response={
+                        "query": request.query,
+                        "answer": full_response,
+                        "sources": sources,
+                        "chunks_used": len(chunks),
+                        "search_mode": "bm25" if not request.use_hybrid else "hybrid",
+                    },
+                    duration_s=round(time.time() - start_time, 3),
+                    cached=False,
+                )
 
             except Exception as e:
                 logger.exception("Streaming error")

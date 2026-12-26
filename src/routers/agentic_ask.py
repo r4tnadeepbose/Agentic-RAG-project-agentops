@@ -1,3 +1,4 @@
+import logfire
 from fastapi import APIRouter, HTTPException, Request
 from src.dependencies import AgenticRAGDep, LangfuseDep, get_agentic_service_for_provider
 from src.schemas.api.ask import AgenticAskResponse, AskRequest, FeedbackRequest, FeedbackResponse
@@ -50,7 +51,7 @@ async def ask_agentic(
             model=request.model,
         )
 
-        return AgenticAskResponse(
+        response = AgenticAskResponse(
             query=result["query"],
             answer=result["answer"],
             sources=result.get("sources", []),
@@ -64,6 +65,15 @@ async def ask_agentic(
             guardrail_filter=result.get("guardrail_filter"),
             output_guardrail_filter=result.get("output_guardrail_filter"),
         )
+        logfire.info(
+            "rag.agentic response",
+            request=request.model_dump(),
+            response=response.model_dump(),
+            guardrail_score=response.guardrail_score,
+            guardrail_filter=response.guardrail_filter,
+            output_guardrail_filter=response.output_guardrail_filter,
+        )
+        return response
 
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e))
