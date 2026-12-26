@@ -115,7 +115,7 @@ async def ainvoke_output_guardrail_step(
             )
 
         if not result.allowed:
-            logger.warning(f"Output guardrail blocked answer: {result.reason}")
+            logger.error(f"Output guardrail blocked answer: {result.reason}")
             return {
                 "messages": [AIMessage(content=GROUNDING_FAIL_MESSAGE)],
                 "output_guardrail_filter": result.reason,

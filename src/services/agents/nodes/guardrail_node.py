@@ -87,7 +87,7 @@ async def ainvoke_guardrail_step(
             if result.allowed:
                 logger.info(log_msg)
             else:
-                logger.warning(log_msg)
+                logger.error(log_msg)
         else:
             # No guardrails configured — fail-open
             score = 100

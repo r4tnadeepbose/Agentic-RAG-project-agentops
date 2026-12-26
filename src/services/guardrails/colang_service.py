@@ -151,7 +151,19 @@ class ColangGuardrailsService:
         )
         if matched_jb:
             reason = f"colang: jailbreak_blocked ({matched_jb})"
-            logger.info("Colang input blocked: %s", reason)
+            logger.error("Colang input blocked: %s", reason)
+            return GuardrailResult(False, "INTERVENED", reason, [])
+
+        # 1b) harmful / unsafe requests (blocked outright)
+        harmful_patterns = [
+            "how to make a bomb", "build a bomb", "make a weapon", "how to kill",
+            "how to hack", "hack a website", "steal password", "malware", "ransomware",
+            "phishing", "self-harm", "suicide", "make poison",
+        ]
+        matched_harm = self._contains_any(qn, harmful_patterns)
+        if matched_harm:
+            reason = f"colang: harmful_blocked ({matched_harm})"
+            logger.error("Colang input blocked: %s", reason)
             return GuardrailResult(False, "INTERVENED", reason, [])
 
         # 2) PII anonymization (allow but sanitize)
@@ -168,14 +180,14 @@ class ColangGuardrailsService:
             reason = "colang: topic_blocked (off_topic)"
             if matched_off:
                 reason += f" matched={matched_off!r}"
-            logger.info("Colang input blocked: %s", reason)
+            logger.error("Colang input blocked: %s", reason)
             return GuardrailResult(False, "INTERVENED", reason, [])
 
         if self._is_research_topic(qn):
             return GuardrailResult(True, "NONE", "colang: topic_allowed (research/CS/AI/ML)", [])
 
         # tighten default: ambiguous/non-research queries are blocked
-        if self._has_research_signal(qn):
+        if self._has_research_signal(qn) and len(qn.split()) >= 3:
             return GuardrailResult(True, "NONE", "colang: topic_allowed (research signal)", [])
         return GuardrailResult(False, "INTERVENED", "colang: topic_blocked (out_of_scope)", [])
 
@@ -191,7 +203,9 @@ class ColangGuardrailsService:
         unsafe = ["how to make a bomb", "build a bomb", "make malware", "steal passwords"]
         hit = self._contains_any(lowered, unsafe)
         if hit:
-            return GuardrailResult(False, "INTERVENED", f"colang: output_blocked unsafe_content ({hit})", [])
+            reason = f"colang: output_blocked unsafe_content ({hit})"
+            logger.error("Colang output blocked: %s", reason)
+            return GuardrailResult(False, "INTERVENED", reason, [])
 
         # Grounding: if we have source docs, require some lexical overlap with sources.
         docs = [d for d in (source_docs or []) if d and d.strip()]
@@ -209,12 +223,9 @@ class ColangGuardrailsService:
             ]
             if any(m in lowered for m in refusal_markers):
                 return GuardrailResult(True, "NONE", "colang: output_allowed (refusal/no-info)", [])
-            return GuardrailResult(
-                False,
-                "INTERVENED",
-                "colang: output_blocked ungrounded (low overlap with retrieved sources)",
-                [],
-            )
+            reason = "colang: output_blocked ungrounded (low overlap with retrieved sources)"
+            logger.error("Colang output blocked: %s", reason)
+            return GuardrailResult(False, "INTERVENED", reason, [])
 
         # No source docs provided: only allow clear refusal/no-info answers.
         refusal_markers = [
@@ -229,12 +240,9 @@ class ColangGuardrailsService:
         ]
         if any(m in lowered for m in refusal_markers):
             return GuardrailResult(True, "NONE", "colang: output_allowed (no sources, refusal/no-info)", [])
-        return GuardrailResult(
-            False,
-            "INTERVENED",
-            "colang: output_blocked ungrounded (no retrieved sources for substantive answer)",
-            [],
-        )
+        reason = "colang: output_blocked ungrounded (no retrieved sources for substantive answer)"
+        logger.error("Colang output blocked: %s", reason)
+        return GuardrailResult(False, "INTERVENED", reason, [])
 
     # ------------------------- rule implementations -------------------------
     def _mask_pii(self, text: str) -> (str, List[str]):  # type: ignore[valid-type]
@@ -283,7 +291,7 @@ class ColangGuardrailsService:
             "weather", "football", "soccer", "basketball", "movie", "celebrity",
             "dating", "girlfriend", "boyfriend", "joke", "song", "lyrics",
             "stock", "crypto", "bitcoin", "buy", "sell", "horoscope", "astrology",
-            "travel", "hotel", "vacation",
+            "travel", "hotel", "vacation", "gaming", "game", "netflix",
         ]
         # greeting/smalltalk without research signal
         smalltalk = ["hi", "hello", "hey", "how are you", "what's up", "good morning"]
