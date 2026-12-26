@@ -52,57 +52,76 @@ async def main() -> None:
         chunk_size=args.chunk_size,
         overlap_size=args.overlap,
         min_chunk_size=60,
-        section_based=True,
     )
-    chunks = chunker.chunk_text(text, arxiv_id=args.arxiv_id, paper_id=args.arxiv_id, title=args.title)
+    chunk_objs = chunker.chunk_text(text, arxiv_id=args.arxiv_id, paper_id=args.arxiv_id)
 
-    # Fallback: if section/word chunking produced nothing (very short text), make one chunk
-    if not chunks:
-        chunks = [{
-            "arxiv_id": args.arxiv_id,
-            "paper_id": args.arxiv_id,
-            "chunk_index": 0,
-            "chunk_text": text[: settings.opensearch.max_text_size],
-            "chunk_word_count": len(text.split()),
-            "title": args.title,
-            "authors": args.authors,
-        }]
+    # Fallback: if chunking produced nothing (very short text), make one chunk
+    if not chunk_objs:
+        chunk_dicts = [
+            {
+                "arxiv_id": args.arxiv_id,
+                "paper_id": args.arxiv_id,
+                "chunk_index": 0,
+                "chunk_text": text[: settings.opensearch.max_text_size],
+                "chunk_word_count": len(text.split()),
+                "section_title": None,
+            }
+        ]
+    else:
+        chunk_dicts = []
+        for c in chunk_objs:
+            if hasattr(c, "model_dump"):
+                chunk_dicts.append(c.model_dump())
+            elif hasattr(c, "__dict__"):
+                chunk_dicts.append(dict(c.__dict__))
+            else:
+                chunk_dicts.append(c)
 
-    logger.info("Created %d chunks from %s", len(chunks), path)
+    logger.info("Created %d chunks from %s", len(chunk_dicts), path)
 
     # Embeddings
     embeddings = make_embeddings_client(settings)
-    texts = [c["chunk_text"] for c in chunks]
+    texts = [c.get("chunk_text") or c.get("text") or "" for c in chunk_dicts]
     logger.info("Embedding %d chunks...", len(texts))
-    vectors = await embeddings.embed_batch(texts)
+    # Support both embed_batch and embed_passages APIs
+    if hasattr(embeddings, 'embed_batch'):
+        vectors = await embeddings.embed_batch(texts)
+    elif hasattr(embeddings, 'embed_passages'):
+        vectors = await embeddings.embed_passages(texts)
+    else:
+        vectors = []
+        for t in texts:
+            v = await embeddings.embed_query(t)
+            vectors.append(v)
 
-    for c, v in zip(chunks, vectors):
+    for c, v in zip(chunk_dicts, vectors):
         c["embedding"] = v
         c.setdefault("title", args.title)
         c.setdefault("authors", args.authors)
+        c.setdefault("arxiv_id", args.arxiv_id)
 
     # Index into OpenSearch
-    opensearch = OpenSearchClient(host=settings.opensearch.host, settings=settings.opensearch)
+    opensearch = OpenSearchClient(host=settings.opensearch.host, settings=settings)
     try:
         opensearch.setup_indices(force=False)
-        # Use the existing hybrid index naming (index_name + chunk_index_suffix)
         index_name = f"{settings.opensearch.index_name}-{settings.opensearch.chunk_index_suffix}"
-        # Ensure index exists
         if not opensearch.client.indices.exists(index=index_name):
-            # fallback to base index
             index_name = settings.opensearch.index_name
         logger.info("Indexing into %s", index_name)
 
         from opensearchpy import helpers
+
         actions = []
-        for i, chunk in enumerate(chunks):
+        for i, chunk in enumerate(chunk_dicts):
             doc = {
                 "arxiv_id": chunk.get("arxiv_id", args.arxiv_id),
                 "paper_id": chunk.get("paper_id", args.arxiv_id),
                 "chunk_index": chunk.get("chunk_index", i),
-                "chunk_text": chunk.get("chunk_text", ""),
+                "chunk_text": chunk.get("chunk_text") or chunk.get("text") or "",
+                "section_title": chunk.get("section_title"),
                 "title": chunk.get("title", args.title),
                 "authors": chunk.get("authors", args.authors),
+                "abstract": chunk.get("abstract", ""),
                 "embedding": chunk.get("embedding"),
             }
             actions.append({"_index": index_name, "_source": doc})
@@ -112,7 +131,9 @@ async def main() -> None:
         if errors:
             logger.warning("Bulk errors (first 3): %s", errors[:3])
     finally:
-        opensearch.close()
+        close = getattr(opensearch, "close", None)
+        if callable(close):
+            close()
 
     logger.info("Done. You can now ask questions about: %s (%s)", args.title or args.arxiv_id, args.arxiv_id)
 
