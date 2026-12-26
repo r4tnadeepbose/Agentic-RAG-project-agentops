@@ -46,6 +46,33 @@ It is built to solve the real problem with generic chatbots: **confident answers
 
 ---
 
+## Interface Preview
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <a href="./screenshots/dashboard.png">
+        <img src="./screenshots/dashboard.png" alt="arXiv Paper Curator dashboard" width="100%">
+      </a>
+      <br>
+      <strong>Research Dashboard</strong>
+      <br>
+      <sub>Ask grounded questions, inspect the agent pipeline, review guardrails, and explore request history.</sub>
+    </td>
+    <td align="center" width="50%">
+      <a href="./screenshots/api-docs.png">
+        <img src="./screenshots/api-docs.png" alt="arXiv Paper Curator API documentation" width="100%">
+      </a>
+      <br>
+      <strong>Interactive API Documentation</strong>
+      <br>
+      <sub>Explore and exercise the health, search, ask, streaming, agentic, history, and A2A endpoints.</sub>
+    </td>
+  </tr>
+</table>
+
+---
+
 ## How It Works (End-to-End)
 
 ```mermaid
