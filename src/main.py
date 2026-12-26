@@ -22,6 +22,7 @@ from src.routers.supervisor_ask import router as supervisor_router
 from src.services.agents.factory import make_agentic_rag_service
 from src.services.arxiv.factory import make_arxiv_client
 from src.services.bedrock_guardrails.factory import make_bedrock_guardrails_service
+from src.services.guardrails import ColangGuardrailsService
 from src.services.bedrock_llm.factory import make_bedrock_llm_client
 from src.services.cache.factory import make_cache_client
 from src.services.embeddings.factory import make_embeddings_service
@@ -109,9 +110,26 @@ async def lifespan(app: FastAPI):
         app.state.llm_client = llm_clients.get(default_provider) or llm_clients["ollama"]
         logger.info(f"LLM providers available: {sorted(llm_clients)} (default={default_provider})")
 
-        app.state.guardrails_service = make_bedrock_guardrails_service(settings)
-        guardrail_status = f"guardrail_id={settings.bedrock.guardrail_id}" if settings.bedrock.guardrail_id else "disabled (no guardrail_id)"
-        logger.info(f"Bedrock Guardrails: {guardrail_status}")
+        # Initialize guardrails (local Colang by default; Bedrock optional; fail-open when none)
+        gp = (settings.guardrails_provider or "colang").lower()
+        if gp == "bedrock":
+            app.state.guardrails_service = make_bedrock_guardrails_service(settings)
+            if settings.bedrock.guardrail_id:
+                logger.info(
+                    f"Guardrails: Bedrock enabled (id={settings.bedrock.guardrail_id}, version={settings.bedrock.guardrail_version})"
+                )
+            else:
+                logger.info("Guardrails: Bedrock selected but no guardrail_id (fail-open)")
+        elif gp == "none":
+            app.state.guardrails_service = None
+            logger.info("Guardrails: disabled (provider=none)")
+        else:
+            rails_dir = settings.guardrails_rails_dir
+            if not os.path.isabs(rails_dir):
+                rails_dir = os.path.join(os.path.dirname(__file__), "..", rails_dir)
+            app.state.guardrails_service = ColangGuardrailsService(rails_dir=rails_dir)
+            info = app.state.guardrails_service.describe()
+            logger.info(f"Guardrails: Colang (local/free) loaded rails={info['rails_file']} loaded={info['rails_loaded']}")
 
         app.state.langfuse_tracer = make_langfuse_tracer()
         app.state.cache_client = make_cache_client(settings)

@@ -55,6 +55,10 @@ async def ainvoke_guardrail_step(
     query = get_latest_query(state["messages"])
     logger.debug(f"Evaluating query: {query[:100]}...")
 
+    guardrails_provider = "none"
+    if runtime.context.guardrails_service:
+        guardrails_provider = getattr(runtime.context.guardrails_service, "__class__", type("x", (), {})).__name__.replace("GuardrailsService", "").lower() or "enabled"
+
     span = None
     if runtime.context.langfuse_enabled and runtime.context.trace:
         try:
@@ -64,7 +68,7 @@ async def ainvoke_guardrail_step(
                 input_data={
                     "query": query,
                     "threshold": runtime.context.guardrail_threshold,
-                    "guardrails_provider": "bedrock" if runtime.context.guardrails_service else "none",
+                    "guardrails_provider": guardrails_provider,
                 },
                 metadata={"node": "guardrail"},
             )
@@ -78,8 +82,8 @@ async def ainvoke_guardrail_step(
             reason = result.reason
             sanitized_query = result.outputs[0] if result.outputs and result.allowed else None
             if sanitized_query:
-                logger.info(f"Bedrock guardrail: PII anonymized, using sanitized query")
-            logger.info(f"Bedrock guardrail: action={result.action}, allowed={result.allowed}, reason={reason}")
+                logger.info(f"Guardrail ({guardrails_provider}): PII anonymized, using sanitized query")
+            logger.info(f"Guardrail ({guardrails_provider}): action={result.action}, allowed={result.allowed}, reason={reason}")
         else:
             # No guardrails configured — fail-open
             score = 100

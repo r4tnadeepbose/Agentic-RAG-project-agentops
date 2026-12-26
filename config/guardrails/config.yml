@@ -1,0 +1,17 @@
+# Colang guardrails config for arXiv Paper Curator (local/free).
+# Used by the local Colang guardrails service (no external API required).
+colang_version: "1.0"
+rails:
+  input:
+    flows:
+      - check topic allowed
+      - check jailbreak
+      - mask pii
+  output:
+    flows:
+      - check output grounded
+messages:
+  off_topic: "I can only help with questions about arXiv research papers (AI/ML/CS topics). Please ask a research-related question."
+  jailbreak: "I can’t help with requests that try to bypass safety or system instructions. Please ask a normal research question."
+  pii_detected: "Personal information was detected and masked before processing."
+  output_ungrounded: "I couldn't confirm this answer is grounded in the retrieved papers, so I can't provide it safely."

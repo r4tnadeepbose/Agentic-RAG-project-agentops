@@ -226,6 +226,11 @@ class Settings(BaseConfigSettings):
     # LLM provider: "openai" or "bedrock"
     provider: str = "openai"
 
+    # Guardrails provider: "colang" (local/free, uses config/guardrails/*.co),
+    # "bedrock" (AWS Bedrock Guardrails), or "none" (disabled/fail-open).
+    guardrails_provider: str = "colang"
+    guardrails_rails_dir: str = "config/guardrails"
+
     # Jina AI embeddings configuration (only used when embedding_provider="jina")
     jina_api_key: str = ""
 
