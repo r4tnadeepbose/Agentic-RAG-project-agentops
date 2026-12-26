@@ -109,7 +109,7 @@
   details{margin-top:14px;border:1px solid var(--line2);border-radius:16px;background:var(--surface2);overflow:hidden}
   summary{padding:14px 16px;cursor:pointer;color:var(--text);font-size:14px;font-weight:500;list-style:none}
   summary::-webkit-details-marker{display:none}
-  summary::before{content:"›";display:inline-block;margin-right:10px;color:var(--muted);font-size:16px;transform:rotate(0deg);transition:transform .15s}
+  summary::before{content:">";display:inline-block;margin-right:10px;color:var(--muted);font-size:16px;transform:rotate(0deg);transition:transform .15s}
   details[open] summary::before{transform:rotate(90deg)}
   .details-b{padding:0 16px 16px;border-top:1px solid var(--line2)}
   .kv{display:grid;grid-template-columns:170px 1fr;gap:10px 16px;font-size:13px;padding-top:14px}
@@ -170,7 +170,7 @@
       <div class="sub">Research assistant for arXiv papers. Grounded answers with guardrails and traceability.</div>
     </div>
     <div class="status">
-      <span class="pill"><span class="dot" id="statusDot"></span><span id="statusText">Checking API…</span></span>
+      <span class="pill"><span class="dot" id="statusDot"></span><span id="statusText">Checking API...</span></span>
       <span class="pill">Logfire connected</span>
     </div>
   </div>
@@ -178,12 +178,12 @@
   <div class="grid">
     <div class="panel left-col">
       <div class="hero-card">
-        <div class="hero-icon">⌘</div>
+        <div class="hero-icon">&#x2318;</div>
         <div class="hero-name">Research Agent</div>
         <div class="hero-sub">Ask questions about indexed research papers. Answers are grounded in retrieved sources.</div>
       </div>
       <div class="stat-list">
-        <div class="stat"><span class="stat-dot"></span><div><div class="label">Pipeline</div><div class="val">Guardrail → Retrieve → Generate → Verify</div></div></div>
+        <div class="stat"><span class="stat-dot"></span><div><div class="label">Pipeline</div><div class="val">Guardrail &rarr; Retrieve &rarr; Generate &rarr; Verify</div></div></div>
         <div class="stat"><span class="stat-dot gray"></span><div><div class="label">Guardrails</div><div class="val">Colang topic &amp; safety rules (local)</div></div></div>
         <div class="stat"><span class="stat-dot green"></span><div><div class="label">Observability</div><div class="val">Logfire traces + local history</div></div></div>
       </div>
@@ -193,7 +193,7 @@
       <div class="panel">
         <div class="panel-h"><h2>Ask</h2><span class="muted" style="font-size:13px">Ask a research question</span></div>
         <div class="panel-b">
-          <textarea id="q" placeholder="Ask a question about a paper…"></textarea>
+          <textarea id="q" placeholder="Ask a question about a paper..."></textarea>
           <div class="controls">
             <label>Provider
               <select id="provider">
@@ -366,7 +366,7 @@ function showSources(list){
   (list||[]).forEach(s=>{
     const a=document.createElement('a');
     if (typeof s === 'string'){ a.href=s; a.textContent=s; }
-    else { const id=(s.arxiv_id||'').split('v')[0]; a.href=s.url||('https://arxiv.org/abs/'+id); a.textContent=(s.title||id||'Paper') + (id?` · arXiv:${id}`:''); }
+    else { const id=(s.arxiv_id||'').split('v')[0]; a.href=s.url||('https://arxiv.org/abs/'+id); a.textContent=(s.title||id||'Paper') + (id?` | arXiv:${id}`:''); }
     a.target='_blank'; a.rel='noopener'; box.appendChild(a);
   });
 }
@@ -400,9 +400,9 @@ async function ask(){
   const body = { query, top_k: Number($("topk").value), use_hybrid: $("hybrid").checked };
   const prov = $("provider").value; if (prov) body.provider = prov;
   $("errorBox").classList.add('hidden'); $("errorBox").textContent='';
-  setAnswer('Thinking…');
+  setAnswer('Thinking...');
   $("meta").innerHTML=''; $("sources").innerHTML=''; $("guardBox").classList.add('hidden'); $("reqBox").classList.add('hidden'); $("resBox").classList.add('hidden');
-  $("askBtn").disabled = true; $("resultMeta").textContent = 'Running…';
+  $("askBtn").disabled = true; $("resultMeta").textContent = 'Running...';
   setRunningPipeline(agentic);
   const t0 = Date.now();
   try {
