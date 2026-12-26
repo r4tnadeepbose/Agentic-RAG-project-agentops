@@ -112,6 +112,7 @@ env.bak/
 venv.bak/
 .secrets/
 *.secret
+*.token
 *.pem
 *.key
 *.p12
@@ -123,6 +124,8 @@ venv.bak/
 *.der
 id_rsa
 id_dsa
+id_ecdsa
+id_ed25519
 *.ovpn
 kubeconfig
 *.kubeconfig
@@ -130,6 +133,21 @@ kubeconfig
 *.tfstate.*
 .terraform/
 .envrc
+# Common credential dumps (keep templates/examples)
+*credentials*.json
+*credential*.json
+*service-account*.json
+*service_account*.json
+*secrets*.json
+*secret*.json
+!**/*template*.json
+!**/*example*.json
+!**/*sample*.json
+.pypirc
+.netrc
+.npmrc
+.aws/credentials
+.gcloud/credentials.db
 
 # Spyder project settings
 .spyderproject
