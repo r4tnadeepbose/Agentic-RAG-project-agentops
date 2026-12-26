@@ -78,7 +78,12 @@ class OpenSearchClient:
                 logger.info(f"Deleted existing hybrid index: {self.index_name}")
 
             if not self.client.indices.exists(index=self.index_name):
-                self.client.indices.create(index=self.index_name, body=ARXIV_PAPERS_CHUNKS_MAPPING)
+                # Inject configured vector dimension (1024 for Jina, 384 for local bge-small, ...)
+                import copy
+
+                mapping = copy.deepcopy(ARXIV_PAPERS_CHUNKS_MAPPING)
+                mapping["mappings"]["properties"]["embedding"]["dimension"] = self.settings.opensearch.vector_dimension
+                self.client.indices.create(index=self.index_name, body=mapping)
                 logger.info(f"Created hybrid index: {self.index_name}")
                 return True
 

@@ -216,8 +216,13 @@ class Settings(BaseConfigSettings):
     # LLM provider: "openai" or "bedrock"
     provider: str = "openai"
 
-    # Jina AI embeddings configuration
+    # Jina AI embeddings configuration (only used when embedding_provider="jina")
     jina_api_key: str = ""
+
+    # Embeddings provider: "local" (sentence-transformers, free/offline) or "jina" (cloud API)
+    embedding_provider: str = "local"
+    # Local model on HuggingFace. BAAI/bge-small-en-v1.5 = 384 dims (set OPENSEARCH__VECTOR_DIMENSION=384).
+    local_embedding_model: str = "BAAI/bge-small-en-v1.5"
 
     arxiv: ArxivSettings = Field(default_factory=ArxivSettings)
     pdf_parser: PDFParserSettings = Field(default_factory=PDFParserSettings)
