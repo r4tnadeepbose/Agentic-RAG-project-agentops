@@ -106,10 +106,10 @@ async def ainvoke_guardrail_step(
             )
 
     except Exception as e:
-        logger.error(f"Guardrail validation failed: {e}, falling back to allow")
+        logger.error(f"Guardrail validation failed: {e}, failing closed")
         response = GuardrailScoring(
-            score=100,
-            reason=f"Guardrail check failed (fail-open): {str(e)}",
+            score=0,
+            reason=f"Guardrail check failed (fail-closed): {str(e)}",
         )
         sanitized_query = None
         if span:
@@ -117,8 +117,8 @@ async def ainvoke_guardrail_step(
             runtime.context.langfuse_tracer.update_span(
                 span,
                 output={"score": response.score, "reason": response.reason, "error": str(e)},
-                metadata={"execution_time_ms": execution_time, "fallback": True},
-                level="WARNING",
+                metadata={"execution_time_ms": execution_time, "fallback": False, "fail_closed": True},
+                level="ERROR",
             )
             runtime.context.langfuse_tracer.end_span(span)
 

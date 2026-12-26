@@ -125,14 +125,17 @@ async def ainvoke_output_guardrail_step(
         return {"output_guardrail_filter": result.reason}
 
     except Exception as e:
-        logger.error(f"Output guardrail check failed: {e} — passing answer through")
+        logger.error(f"Output guardrail check failed: {e} — blocking answer (fail-closed)")
         if span:
             execution_time = (time.time() - start_time) * 1000
             runtime.context.langfuse_tracer.update_span(
                 span,
-                output={"error": str(e), "fallback": True},
+                output={"error": str(e), "fallback": False, "fail_closed": True},
                 metadata={"execution_time_ms": execution_time},
-                level="WARNING",
+                level="ERROR",
             )
             runtime.context.langfuse_tracer.end_span(span)
-        return {}
+        return {
+            "messages": [AIMessage(content=GROUNDING_FAIL_MESSAGE)],
+            "output_guardrail_filter": f"output_guardrail_error_fail_closed: {str(e)}",
+        }
