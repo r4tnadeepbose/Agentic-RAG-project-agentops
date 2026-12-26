@@ -3,7 +3,7 @@ import logfire
 import time
 
 from fastapi import APIRouter, HTTPException, Request
-from src.dependencies import AgenticRAGDep, LangfuseDep, get_agentic_service_for_provider
+from src.dependencies import AgenticRAGDep, CacheDep, LangfuseDep, get_agentic_service_for_provider
 from src.schemas.api.ask import AgenticAskResponse, AskRequest, FeedbackRequest, FeedbackResponse
 from src.services.history import history_store
 from src.services.intent import classify_intent, IntentResult, GOLDEN_QUERIES, log_intent, log_golden_comparison
@@ -18,6 +18,7 @@ async def ask_agentic(
     request: AskRequest,
     http_request: Request,
     agentic_rag: AgenticRAGDep,
+    cache_client: CacheDep,
 ) -> AgenticAskResponse:
     """
     Agentic RAG endpoint with intelligent retrieval and query refinement.
@@ -47,6 +48,21 @@ async def ask_agentic(
     """
     started = time.time()
     try:
+        emit(CallbackEvent.QUERY_START, mode="agentic", query=request.query, provider=request.provider, model=request.model)
+
+        # Cache check (exact match) - same behavior as /ask
+        cached_response = None
+        if cache_client:
+            try:
+                cached_response = await cache_client.find_cached_response(request)
+                if cached_response:
+                    logger.info("Returning cached agentic response for exact query match")
+                    emit(CallbackEvent.CACHE_HIT, query=request.query, provider=request.provider)
+                    return cached_response
+            except Exception as e:
+                logger.warning(f"Agentic cache check failed, proceeding with normal flow: {e}")
+        emit(CallbackEvent.CACHE_MISS, query=request.query, provider=request.provider)
+
         # =========================================================================
         # 1. Intent classification (input layer)
         # =========================================================================
@@ -183,6 +199,14 @@ async def ask_agentic(
 
         emit(CallbackEvent.HISTORY_SAVED, query=request.query, trace_id=response.trace_id)
         emit(CallbackEvent.QUERY_END, query=request.query, duration_s=round(time.time() - started, 3), blocked=(response.guardrail_score == 0))
+
+        # Store response in exact match cache
+        if cache_client:
+            try:
+                await cache_client.store_response(request, response)
+            except Exception as e:
+                logger.warning(f"Failed to store agentic response in cache: {e}")
+
         return response
 
     except ValueError as e:
