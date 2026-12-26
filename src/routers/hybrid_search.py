@@ -75,5 +75,5 @@ async def hybrid_search(
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"Hybrid search error: {e}")
+        logger.exception("Hybrid search failed")
         raise HTTPException(status_code=500, detail=f"Search failed: {str(e)}")

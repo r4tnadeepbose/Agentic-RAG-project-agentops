@@ -191,7 +191,7 @@ async def ask_question(
             return response
 
         except Exception as e:
-            logger.error(f"Error processing request: {e}")
+            logger.exception("Error processing request")
             raise HTTPException(status_code=500, detail=str(e))
 
 
@@ -293,7 +293,7 @@ async def ask_question_stream(
                         logger.warning(f"Failed to store streaming response in cache: {e}")
 
             except Exception as e:
-                logger.error(f"Streaming error: {e}")
+                logger.exception("Streaming error")
                 yield f"data: {json.dumps({'error': str(e)})}\n\n"
 
     return StreamingResponse(

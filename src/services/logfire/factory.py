@@ -25,6 +25,13 @@ def configure_logfire(settings: Settings) -> None:
         send_to_logfire=settings.logfire.send_to_logfire,
     )
 
+    # Bridge stdlib logging (used throughout src/) into Logfire so logger.error/
+    # logger.exception records — including tracebacks — appear as log records
+    # instead of only hitting the console. Root already has a console handler
+    # from logging.basicConfig in main.py; this adds Logfire as a second one.
+    logging.getLogger().addHandler(logfire.LogfireLoggingHandler())
+    logger.info("Stdlib logging bridged to Logfire")
+
     # Infrastructure auto-instrumentation.
     # NOTE: intentionally NOT calling logfire.instrument_openai() —
     # Langfuse already owns rich LLM semantic traces (prompts, tokens, cost).

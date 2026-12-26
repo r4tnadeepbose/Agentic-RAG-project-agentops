@@ -9,7 +9,8 @@ from contextlib import asynccontextmanager
 
 import logfire
 import uvicorn
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from src.config import get_settings
 from src.db.factory import make_database
@@ -226,6 +227,28 @@ app = FastAPI(
 
 def _skip_health(request, attributes):
     return {} if request.url.path == "/api/v1/health" else attributes
+
+
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(request: Request, exc: Exception):
+    """Last-resort error tracking: log unhandled exceptions (with traceback) to
+    Logfire via logfire.exception + stdlib logger, then return a generic 500.
+    Router-handled errors (HTTPException) are unaffected.
+    """
+    logger.error(
+        "Unhandled exception on %s %s",
+        request.method,
+        request.url.path,
+        exc_info=(type(exc), exc, exc.__traceback__),
+    )
+    if get_settings().logfire.enabled:
+        logfire.exception(
+            "Unhandled exception on {method} {path}",
+            method=request.method,
+            path=request.url.path,
+            _exc_info=exc,
+        )
+    return JSONResponse(status_code=500, content={"detail": "Internal server error"})
 
 # Include routers
 app.include_router(ping.router, prefix="/api/v1")
