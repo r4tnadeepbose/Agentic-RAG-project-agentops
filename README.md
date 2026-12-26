@@ -32,6 +32,44 @@
 
 ---
 
+## Flow Chart
+
+```mermaid
+flowchart TD
+    U[User / GUI http://localhost:8001/ui] -->|query + provider + mode| API[FastAPI /api/v1]
+
+    API --> M{Mode}
+    M -->|Ask / Stream| RAG[Simple RAG]
+    M -->|Agentic| AG[Agentic RAG - LangGraph]
+
+    RAG --> E1[Embed query]
+    E1 --> OS1[OpenSearch hybrid search<br/>BM25 + vectors + RRF]
+    OS1 --> P1[Build prompt with chunks]
+    P1 --> LLM1[LLM provider<br/>Ollama local / Groq / OpenAI]
+    LLM1 --> A1[Answer + sources]
+
+    AG --> GIN[Input Guardrail<br/>Colang rails.co]
+    GIN -->|blocked / off-topic / jailbreak / harmful| BLOCK[Blocked response<br/>score=0]
+    GIN -->|allowed| RET[Retrieve node]
+    RET --> TOOL[OpenSearch retriever tool<br/>hybrid search]
+    TOOL --> GR[Grade documents]
+    GR -->|relevant| GEN[Generate answer]
+    GR -->|not relevant & retries left| RW[Rewrite query]
+    RW --> RET
+    GR -->|not relevant & retries exhausted| GEN
+    GEN --> GOUT[Output Guardrail<br/>Colang grounding/safety]
+    GOUT -->|blocked| SAFE[Safe fallback response]
+    GOUT -->|passed| A2[Answer + sources + reasoning]
+
+    A1 --> LOG[Logfire logs/traces<br/>request + response + guardrails]
+    BLOCK --> LOG
+    SAFE --> LOG
+    A2 --> LOG
+    LOG --> OBS[Logfire dashboard<br/>blocked = red]
+```
+
+---
+
 ## 🏗️ System Architecture
 
 The system is built incrementally across 7 phases — each phase adds a distinct architectural layer on top of the previous one.
