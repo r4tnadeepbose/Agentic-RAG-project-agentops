@@ -108,9 +108,6 @@ This is the kind of result the system is designed for: specific, sourced, and ve
 ### Guardrail Blocking Unsafe / Prompt-Injection Input
 ![Guardrail blocked](docs/screenshots/guardrail-blocked.png)
 
-### Logfire Observability (Live Traces)
-![Logfire live](docs/screenshots/logfire-live.png)
-
 ---
 
 ## Quick Start (Local)
