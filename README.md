@@ -208,9 +208,18 @@ This project treats safety as a first-class feature, not an afterthought.
 
 - **Logfire** for runtime tracing/logging
 - **Langfuse** integration for LLM observability/evaluation workflows
+- **Prometheus + Grafana** (optional local monitoring stack via compose.monitoring.yml)
+- **/metrics** endpoint exposed by the API for Prometheus scraping
 - **In-app history + pipeline view** for quick debugging without leaving the UI
 
 This makes the system inspectable: you can see *what happened*, *why it was blocked*, and *how the answer was produced*.
+
+### Optional monitoring stack
+`powershell
+docker compose -f compose.yml -f compose.monitoring.yml up -d
+`
+- Prometheus: http://localhost:9090
+- Grafana: http://localhost:3000 (default dmin / dmin)
 
 ---
 

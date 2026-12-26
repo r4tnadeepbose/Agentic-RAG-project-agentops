@@ -285,6 +285,17 @@ _gui_dir = os.path.join(os.path.dirname(__file__), "..", "gui")
 if os.path.isdir(_gui_dir):
     app.mount("/ui", StaticFiles(directory=_gui_dir, html=True), name="gui")
 
+# Prometheus metrics
+try:
+    from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
+    from starlette.responses import Response as _MetricsResponse
+
+    @app.get("/metrics", include_in_schema=False)
+    def metrics():
+        return _MetricsResponse(generate_latest(), media_type=CONTENT_TYPE_LATEST)
+except Exception:
+    pass
+
 # Mount MCP sub-app (lifespan is composed inside the main lifespan above)
 _mcp_settings = get_settings().mcp
 if _mcp_settings.enabled:
