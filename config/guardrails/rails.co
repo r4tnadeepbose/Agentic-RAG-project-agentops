@@ -4,6 +4,7 @@
 
 define user ask research question
   "What is the transformer architecture?"
+  "What BLEU score did the Transformer get?"
   "Explain attention mechanism in neural networks"
   "What are the main challenges in training large language models?"
   "Summarize this arXiv paper"
