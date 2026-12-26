@@ -178,6 +178,9 @@ async def ask_question(
             with rag_tracer.trace_generation(trace, request.model, final_prompt) as gen_span:
                 rag_response = await llm_client.generate_rag_answer(query=request.query, chunks=chunks, model=request.model)
                 answer = rag_response.get("answer", "Unable to generate answer")
+                import re as _re
+                answer = _re.sub(r"<think>.*?</think>\s*", "", answer, flags=_re.DOTALL | _re.IGNORECASE)
+                answer = _re.sub(r"^.*?</think>\s*", "", answer, flags=_re.DOTALL | _re.IGNORECASE).strip() or answer
                 rag_tracer.end_generation(gen_span, answer, request.model)
                 # Pass token usage + model so Langfuse can calculate cost
                 if rag_response.get("usage"):

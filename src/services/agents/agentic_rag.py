@@ -362,7 +362,22 @@ class AgenticRAGService:
             return "No answer generated."
 
         final_message = messages[-1]
-        return final_message.content if hasattr(final_message, "content") else str(final_message)
+        content = final_message.content if hasattr(final_message, "content") else str(final_message)
+        return self._clean_answer_text(content)
+
+    @staticmethod
+    def _clean_answer_text(text: str) -> str:
+        """Remove model thinking traces (<think>...</think>) from final answer."""
+        if not text:
+            return text
+        import re
+        # Remove closed think/thinking blocks
+        cleaned = re.sub(r"<think>.*?</think>\s*", "", text, flags=re.DOTALL | re.IGNORECASE)
+        cleaned = re.sub(r"<thinking>.*?</thinking>\s*", "", cleaned, flags=re.DOTALL | re.IGNORECASE)
+        # If an unclosed think tag remains, drop everything before/inside it
+        cleaned = re.sub(r"^.*?</think>\s*", "", cleaned, flags=re.DOTALL | re.IGNORECASE)
+        cleaned = re.sub(r"<think>.*$", "", cleaned, flags=re.DOTALL | re.IGNORECASE)
+        return cleaned.strip() or text.strip()
 
     def _extract_sources(self, result: dict) -> List[dict]:
         """Extract sources from graph result."""
