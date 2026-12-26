@@ -8,6 +8,7 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import StreamingResponse
 from src.dependencies import CacheDep, EmbeddingsDep, LangfuseDep, LLMDep, OpenSearchDep, get_llm_client_for_provider
 from src.schemas.api.ask import AskRequest, AskResponse
+from src.services.history import history_store
 from src.services.langfuse.tracer import RAGTracer
 
 logger = logging.getLogger(__name__)
@@ -123,6 +124,19 @@ async def ask_question(
                             response=cached_response.model_dump(),
                             cached=True,
                         )
+                        history_store.add({
+                            "type": "ask", "query": request.query, "provider": request.provider,
+                            "request": request.model_dump(), "response": cached_response.model_dump(),
+                            "answer": cached_response.answer, "sources": cached_response.sources,
+                            "guardrail_blocked": False, "guardrail_filter": None, "output_guardrail_filter": None,
+                            "pipeline": [
+                                {"name": "Input guardrail (Colang)", "status": "skipped", "detail": "Ask mode (no guardrail node)"},
+                                {"name": "Retrieve documents", "status": "pass", "detail": f"chunks={cached_response.chunks_used}"},
+                                {"name": "Generate answer", "status": "pass", "detail": "cache hit"},
+                                {"name": "Output guardrail (grounding)", "status": "skipped", "detail": "Ask mode"},
+                            ],
+                            "duration_s": 0.0, "cached": True,
+                        })
                         return cached_response
                 except Exception as e:
                     logger.warning(f"Cache check failed, proceeding with normal flow: {e}")
@@ -215,6 +229,19 @@ async def ask_question(
                 duration_s=round(time.time() - start_time, 3),
                 cached=False,
             )
+            history_store.add({
+                "type": "ask", "query": request.query, "provider": request.provider,
+                "request": request.model_dump(), "response": response.model_dump(),
+                "answer": response.answer, "sources": response.sources,
+                "guardrail_blocked": False, "guardrail_filter": None, "output_guardrail_filter": None,
+                "pipeline": [
+                    {"name": "Input guardrail (Colang)", "status": "skipped", "detail": "Ask mode (no guardrail node)"},
+                    {"name": "Retrieve documents", "status": "pass", "detail": f"chunks={response.chunks_used}"},
+                    {"name": "Generate answer", "status": "pass", "detail": f"model={request.model or 'default'}"},
+                    {"name": "Output guardrail (grounding)", "status": "skipped", "detail": "Ask mode"},
+                ],
+                "duration_s": round(time.time() - start_time, 3), "cached": False,
+            })
             return response
 
         except Exception as e:

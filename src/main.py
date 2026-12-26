@@ -15,7 +15,7 @@ from fastapi.staticfiles import StaticFiles
 from src.config import get_settings
 from src.db.factory import make_database
 from src.mcp_server.server import MCPContext, mcp, set_mcp_context
-from src.routers import agentic_ask, hybrid_search, ping
+from src.routers import agentic_ask, history, hybrid_search, ping
 from src.routers.a2a import router as a2a_router
 from src.routers.ask import ask_router, stream_router
 from src.routers.supervisor_ask import router as supervisor_router
@@ -276,6 +276,7 @@ app.include_router(hybrid_search.router, prefix="/api/v1")
 app.include_router(ask_router, prefix="/api/v1")
 app.include_router(stream_router, prefix="/api/v1")
 app.include_router(agentic_ask.router)
+app.include_router(history.router)
 app.include_router(a2a_router)
 app.include_router(supervisor_router)
 

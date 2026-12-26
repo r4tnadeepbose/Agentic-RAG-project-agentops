@@ -1,7 +1,10 @@
+import time
+
 import logfire
 from fastapi import APIRouter, HTTPException, Request
 from src.dependencies import AgenticRAGDep, LangfuseDep, get_agentic_service_for_provider
 from src.schemas.api.ask import AgenticAskResponse, AskRequest, FeedbackRequest, FeedbackResponse
+from src.services.history import history_store
 
 router = APIRouter(prefix="/api/v1", tags=["agentic-rag"])
 
@@ -38,6 +41,7 @@ async def ask_agentic(
     Raises:
         HTTPException: If processing fails
     """
+    started = time.time()
     try:
         # Per-request provider override: use a cached agentic service bound to
         # that provider's client+model; otherwise the default injected service.
@@ -79,6 +83,43 @@ async def ask_agentic(
             guardrail_score=response.guardrail_score,
             guardrail_filter=response.guardrail_filter,
             output_guardrail_filter=response.output_guardrail_filter,
+        )
+
+        # Build a simple pipeline view for the GUI history.
+        input_guardrail_ok = not (
+            (response.guardrail_score is not None and response.guardrail_score < 100)
+            or (isinstance(response.guardrail_filter, str) and "blocked" in response.guardrail_filter.lower())
+        )
+        output_guardrail_ok = not (isinstance(response.output_guardrail_filter, str) and "blocked" in (response.output_guardrail_filter or "").lower())
+        retrieval_attempts = response.retrieval_attempts or 0
+        had_retrieval = retrieval_attempts > 0
+        had_rewrite = bool(response.rewritten_query) or any("Rewritten query" in s for s in (response.reasoning_steps or []))
+        pipeline = [
+            {"name": "Input guardrail (Colang)", "status": "pass" if input_guardrail_ok else "blocked", "detail": response.guardrail_filter or "n/a"},
+            {"name": "Retrieve documents", "status": "pass" if had_retrieval else ("skipped" if not input_guardrail_ok else "skipped"), "detail": f"attempts={retrieval_attempts}"},
+            {"name": "Grade / rewrite", "status": "pass" if had_retrieval else ("skipped" if not input_guardrail_ok else "skipped"), "detail": ("rewritten" if had_rewrite else "no rewrite")},
+            {"name": "Generate answer", "status": "pass" if response.answer else "skipped", "detail": f"chunks_used={response.chunks_used}"},
+            {"name": "Output guardrail (grounding)", "status": ("pass" if output_guardrail_ok else "blocked") if had_retrieval else "skipped", "detail": response.output_guardrail_filter or "n/a"},
+        ]
+        history_store.add(
+            {
+                "type": "agentic",
+                "query": request.query,
+                "provider": request.provider,
+                "model": request.model,
+                "request": request.model_dump(),
+                "response": response.model_dump(),
+                "answer": response.answer,
+                "sources": response.sources,
+                "guardrail_blocked": guardrail_blocked,
+                "guardrail_score": response.guardrail_score,
+                "guardrail_filter": response.guardrail_filter,
+                "output_guardrail_filter": response.output_guardrail_filter,
+                "reasoning_steps": response.reasoning_steps,
+                "pipeline": pipeline,
+                "duration_s": round(time.time() - started, 3),
+                "trace_id": response.trace_id,
+            }
         )
         return response
 
