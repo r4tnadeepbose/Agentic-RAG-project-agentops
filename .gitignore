@@ -98,14 +98,38 @@ celerybeat.pid
 # SageMath parsed files
 *.sage.py
 
-# Environments
+# Environments / secrets (never commit real credentials)
 .env
+.env.*
+!.env.example
+!.env.template
+*.env.local
 .venv
 env/
 venv/
 ENV/
 env.bak/
 venv.bak/
+.secrets/
+*.secret
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.crt
+*.cer
+*.der
+id_rsa
+id_dsa
+*.ovpn
+kubeconfig
+*.kubeconfig
+*.tfstate
+*.tfstate.*
+.terraform/
+.envrc
 
 # Spyder project settings
 .spyderproject
