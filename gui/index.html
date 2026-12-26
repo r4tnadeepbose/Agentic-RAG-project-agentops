@@ -84,18 +84,22 @@
   .step.skipped .s{color:var(--muted)}
   .pulse{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);margin-right:8px;vertical-align:middle;animation:pulse 1s infinite}
   @keyframes pulse{0%{transform:scale(1);opacity:1}100%{transform:scale(2);opacity:0}}
-  .answer{font-size:17px;line-height:1.7;min-height:40px;color:var(--text);letter-spacing:-.01em}
-  .answer p{margin:0 0 12px}
+  .answer{font-size:16px;line-height:1.75;min-height:56px;color:var(--text);letter-spacing:-.01em;background:#fbfbfd;border:1px solid var(--line2);border-radius:16px;padding:20px 22px}
+  .answer p{margin:0 0 14px}
   .answer p:last-child{margin-bottom:0}
-  .answer ul,.answer ol{margin:8px 0 12px 20px;padding:0}
+  .answer ul,.answer ol{margin:10px 0 14px 22px;padding:0}
   .answer li{margin:6px 0}
+  .answer strong{color:#1d1d1f;font-weight:600}
   .answer code{background:#f2f2f7;padding:2px 6px;border-radius:6px;font-size:.92em}
   .answer pre{background:#f5f5f7;border:1px solid var(--line2);border-radius:12px;padding:14px;overflow:auto}
-  .answer table{border-collapse:collapse;width:100%;margin:10px 0;font-size:14px}
-  .answer th,.answer td{border:1px solid var(--line2);padding:10px 12px;text-align:left;vertical-align:top}
-  .answer th{background:#f5f5f7;font-weight:600}
-  .answer h1,.answer h2,.answer h3{margin:14px 0 8px;line-height:1.25;letter-spacing:-.01em}
+  .answer table{border-collapse:separate;border-spacing:0;width:100%;margin:14px 0;font-size:14px;overflow:hidden;border:1px solid var(--line2);border-radius:12px;background:#fff}
+  .answer th,.answer td{border-bottom:1px solid var(--line2);border-right:1px solid var(--line2);padding:12px 14px;text-align:left;vertical-align:top}
+  .answer th:last-child,.answer td:last-child{border-right:0}
+  .answer tr:last-child td{border-bottom:0}
+  .answer th{background:#f5f5f7;font-weight:600;color:#1d1d1f}
+  .answer h1,.answer h2,.answer h3{margin:16px 0 10px;line-height:1.25;letter-spacing:-.01em}
   .answer h1{font-size:24px}.answer h2{font-size:20px}.answer h3{font-size:17px}
+  .answer blockquote{margin:12px 0;padding:10px 14px;border-left:3px solid #d2d2d7;background:#f5f5f7;border-radius:0 10px 10px 0;color:var(--muted)}
   .meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
   .tag{font-size:12px;padding:6px 12px;border-radius:980px;background:var(--surface3);border:1px solid var(--line2);color:var(--muted);font-weight:500}
   .tag.good{color:var(--green);background:var(--green-bg);border-color:#cfe8d6}
