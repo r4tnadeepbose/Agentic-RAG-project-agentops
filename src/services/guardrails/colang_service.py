@@ -103,12 +103,18 @@ class ColangGuardrailsService:
         return None
 
     def _matches_examples(self, query_norm: str, examples: List[str]) -> Optional[str]:
-        # exact/substring match against colang examples (normalized)
+        # Safe example match: exact, or example phrase appears in query, or
+        # (for long queries only) query appears in example. Avoid short-token
+        # false positives like "hi" matching inside "anything".
         for ex in examples:
             exn = self._norm(ex)
             if not exn:
                 continue
-            if exn == query_norm or exn in query_norm or query_norm in exn:
+            if exn == query_norm:
+                return ex
+            if len(exn) >= 5 and re.search(r"(?<![a-z0-9])" + re.escape(exn) + r"(?![a-z0-9])", query_norm):
+                return ex
+            if len(query_norm) >= 20 and re.search(r"(?<![a-z0-9])" + re.escape(query_norm) + r"(?![a-z0-9])", exn):
                 return ex
         return None
 
