@@ -140,11 +140,11 @@ async def ask_agentic(
         # =========================================================================
         # 7. Build pipeline view ( guardrails + intent + sanitizer )
         # -------------------------------------------------------
-        input_guardrail_ok = True  # Colang guardrail already validated upstream
-        output_grounded = sanitization.clean
+        input_guardrail_ok = not ((response.guardrail_score == 0) or ("blocked" in str(response.guardrail_filter or "").lower()))
+        output_grounded = not ("blocked" in str(response.output_guardrail_filter or "").lower())
 
         pipeline = [
-            {"name": "Input guardrail (Colang)", "status": "pass" if input_guardrail_ok else "blocked", "detail": intent_result.reason or "n/a"},
+            {"name": "Input guardrail (Colang)", "status": "pass" if input_guardrail_ok else "blocked", "detail": response.guardrail_filter or intent_result.reason or "n/a"},
             {"name": "Intent check", "status": intent_result.category.value.upper(), "detail": intent_result.reason or "n/a"},
             {"name": "Retrieve documents", "status": "pass" if response.chunks_used > 0 else "skipped", "detail": f"attempts={response.retrieval_attempts}"},
             {"name": "Generate answer", "status": "pass" if response.answer else "skipped", "detail": f"chunks_used={response.chunks_used}"},
@@ -164,9 +164,9 @@ async def ask_agentic(
                 "response": response.model_dump(),
                 "answer": response.answer,
                 "sources": response.sources,
-                "guardrail_blocked": False,
-                "guardrail_score": 100,
-                "guardrail_filter": "allowed",
+                "guardrail_blocked": (response.guardrail_score == 0) or ("blocked" in str(response.guardrail_filter or "").lower()) or ("blocked" in str(response.output_guardrail_filter or "").lower()),
+                "guardrail_score": response.guardrail_score,
+                "guardrail_filter": response.guardrail_filter,
                 "output_guardrail_filter": response.output_guardrail_filter,
                 "reasoning_steps": response.reasoning_steps,
                 "pipeline": pipeline,
