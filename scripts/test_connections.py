@@ -57,6 +57,19 @@ async def check_llm_ollama(settings):
     return f"OK — Ollama {health.get('version')}, models={models}{note}"
 
 
+async def check_llm_groq(settings):
+    from src.services.groq_llm.client import GROQ_BASE_URL
+    from src.services.groq_llm.factory import make_groq_llm_client
+
+    client = make_groq_llm_client()
+    health = await client.health_check()
+    models = await client._get_async_client().models.list()
+    ids = [m.id for m in models.data]
+    present = settings.groq_model in ids
+    note = "" if present else f"  ⚠️ model {settings.groq_model!r} not available — available: {ids[:8]}"
+    return f"OK — Groq ({GROQ_BASE_URL}), {len(ids)} models{note}"
+
+
 async def check_llm_openai(settings):
     from openai import AsyncOpenAI
 
@@ -125,6 +138,8 @@ async def main():
     ]
     if provider == "ollama":
         checks.append((f"Ollama ({settings.ollama_model})", check_llm_ollama(settings)))
+    elif provider == "groq":
+        checks.append((f"Groq ({settings.groq_model})", check_llm_groq(settings)))
     elif provider == "bedrock":
         checks.append(("AWS Bedrock", check_llm_bedrock(settings)))
     else:
