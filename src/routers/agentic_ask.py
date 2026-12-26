@@ -8,6 +8,7 @@ from src.schemas.api.ask import AgenticAskResponse, AskRequest, FeedbackRequest,
 from src.services.history import history_store
 from src.services.intent import classify_intent, IntentResult, GOLDEN_QUERIES, log_intent, log_golden_comparison
 from src.services.sanitizer import sanitize_output, SanitizationResult
+from src.services.callbacks import CallbackEvent, emit
 
 router = APIRouter(prefix="/api/v1", tags=["agentic-rag"])
 
@@ -101,6 +102,7 @@ async def ask_agentic(
             model_name=request.model or "default",
         )
 
+        emit(CallbackEvent.SANITIZER, clean=sanitization.clean, action=sanitization.action, reason=sanitization.reason, query=request.query)
         # Record sanitization decision in Logfire
         logfire.info(
             "rag.agentic sanitize",
@@ -154,6 +156,9 @@ async def ask_agentic(
         # -------------------------------------------------------
         # 8. History entry
         # -------------------------------------------------------
+        emit(CallbackEvent.INPUT_GUARDRAIL, score=response.guardrail_score, filter=response.guardrail_filter)
+        emit(CallbackEvent.OUTPUT_GUARDRAIL, filter=response.output_guardrail_filter)
+        emit(CallbackEvent.GENERATION, query=request.query, chunks_used=response.chunks_used, attempts=response.retrieval_attempts)
         history_store.add(
             {
                 "type": "agentic",
@@ -176,11 +181,15 @@ async def ask_agentic(
             }
         )
 
+        emit(CallbackEvent.HISTORY_SAVED, query=request.query, trace_id=response.trace_id)
+        emit(CallbackEvent.QUERY_END, query=request.query, duration_s=round(time.time() - started, 3), blocked=(response.guardrail_score == 0))
         return response
 
     except ValueError as e:
+        emit(CallbackEvent.ERROR, where="agentic_ask", error=str(e))
         raise HTTPException(status_code=422, detail=str(e))
     except Exception as e:
+        emit(CallbackEvent.ERROR, where="agentic_ask", error=str(e))
         raise HTTPException(status_code=500, detail=f"Error processing question: {str(e)}")
 
 
