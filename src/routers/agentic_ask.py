@@ -65,10 +65,17 @@ async def ask_agentic(
             guardrail_filter=result.get("guardrail_filter"),
             output_guardrail_filter=result.get("output_guardrail_filter"),
         )
-        logfire.info(
-            "rag.agentic response",
+        guardrail_blocked = (
+            (response.guardrail_score is not None and response.guardrail_score < 100)
+            or (isinstance(response.guardrail_filter, str) and "blocked" in response.guardrail_filter.lower())
+            or (isinstance(response.output_guardrail_filter, str) and "blocked" in response.output_guardrail_filter.lower())
+        )
+        log_fn = logfire.error if guardrail_blocked else logfire.info
+        log_fn(
+            "rag.agentic guardrail_blocked" if guardrail_blocked else "rag.agentic response",
             request=request.model_dump(),
             response=response.model_dump(),
+            guardrail_blocked=guardrail_blocked,
             guardrail_score=response.guardrail_score,
             guardrail_filter=response.guardrail_filter,
             output_guardrail_filter=response.output_guardrail_filter,

@@ -83,7 +83,11 @@ async def ainvoke_guardrail_step(
             sanitized_query = result.outputs[0] if result.outputs and result.allowed else None
             if sanitized_query:
                 logger.info(f"Guardrail ({guardrails_provider}): PII anonymized, using sanitized query")
-            logger.info(f"Guardrail ({guardrails_provider}): action={result.action}, allowed={result.allowed}, reason={reason}")
+            log_msg = f"Guardrail ({guardrails_provider}): action={result.action}, allowed={result.allowed}, reason={reason}"
+            if result.allowed:
+                logger.info(log_msg)
+            else:
+                logger.warning(log_msg)
         else:
             # No guardrails configured — fail-open
             score = 100
