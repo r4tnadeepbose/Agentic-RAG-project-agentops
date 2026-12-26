@@ -58,11 +58,18 @@ async def _prepare_chunks_and_sources(
         for hit in search_results.get("hits", []):
             arxiv_id = hit.get("arxiv_id", "")
 
-            # Minimal chunk data for LLM
+            # Minimal chunk data for LLM (include metadata useful for citation/author questions)
+            chunk_text = hit.get("chunk_text", hit.get("abstract", ""))
+            authors = hit.get("authors")
+            if isinstance(authors, list):
+                authors = ", ".join(str(a) for a in authors)
             chunks.append(
                 {
                     "arxiv_id": arxiv_id,
-                    "chunk_text": hit.get("chunk_text", hit.get("abstract", "")),
+                    "chunk_text": chunk_text,
+                    "title": hit.get("title"),
+                    "authors": authors,
+                    "published_date": hit.get("published_date"),
                 }
             )
 

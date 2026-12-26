@@ -48,9 +48,15 @@ class RAGPromptBuilder:
             # Get the actual chunk text
             chunk_text = chunk.get("chunk_text", chunk.get("content", ""))
             arxiv_id = chunk.get("arxiv_id", "")
+            title = chunk.get("title")
+            authors = chunk.get("authors")
 
-            # Only include minimal metadata - just arxiv_id for citation
+            # Include minimal but useful metadata for citation/author questions
             prompt += f"[{i}. arXiv:{arxiv_id}]\n"
+            if title:
+                prompt += f"Title: {title}\n"
+            if authors:
+                prompt += f"Authors: {authors}\n"
             prompt += f"{chunk_text}\n\n"
 
         prompt += f"### Question:\n{query}\n\n"
