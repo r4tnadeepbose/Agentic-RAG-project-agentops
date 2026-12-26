@@ -6,113 +6,149 @@
 <title>arXiv Paper Curator</title>
 <style>
   :root{
-    --bg:#000000; --paper:#0a0a0a; --ink:#f5f5f5; --muted:#bdbdbd; --line:#f5f5f5; --soft:#3a3a3a;
-    --good:#7dffb0; --bad:#ff6b6b; --warn:#ffd36a;
+    --bg:#090B14; --bg2:#0d1120; --panel:#141826; --panel2:#1B2032; --panel3:#23283D;
+    --line:#2A314A; --line2:#3a4566;
+    --text:#F3F6FF; --muted:#94A3B8; --muted2:#64748B;
+    --violet:#7B61FF; --violet2:#6C5CE7; --cyan:#00E5FF; --cyan2:#38BDF8; --green:#10B981; --red:#FF6B7A; --amber:#FBBF24;
   }
-  *{box-sizing:border-box;border-radius:0 !important}
-  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font:14px/1.5 "IBM Plex Sans","Segoe UI",Arial,sans-serif}
-  .app{max-width:1480px;margin:0 auto;padding:20px}
-  .top{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;padding:18px 0;border-bottom:2px solid var(--line);margin-bottom:20px}
-  .brand h1{margin:0;font-size:28px;line-height:1.1;font-weight:700;letter-spacing:-.02em;text-transform:uppercase}
-  .brand .sub{margin-top:6px;color:var(--muted);font-size:12px;letter-spacing:.04em;text-transform:uppercase}
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%;background:
+    radial-gradient(900px 420px at 15% 0%, rgba(123,97,255,.18), transparent 60%),
+    radial-gradient(700px 360px at 85% 10%, rgba(0,229,255,.10), transparent 60%),
+    var(--bg);
+    color:var(--text); font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+  }
+  .app{max-width:1560px;margin:0 auto;padding:22px}
+  .top{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:18px 22px;background:rgba(20,24,38,.78);border:1px solid var(--line);border-radius:22px;backdrop-filter:blur(10px);box-shadow:0 10px 40px rgba(0,0,0,.25)}
+  .brand{display:flex;align-items:center;gap:14px}
+  .logo{width:46px;height:46px;border-radius:14px;background:linear-gradient(135deg,var(--violet),#9b8cff);display:grid;place-items:center;font-weight:800;color:white;box-shadow:0 0 24px rgba(123,97,255,.35);position:relative}
+  .logo:after{content:"";position:absolute;inset:-1px;border-radius:14px;border:1px solid rgba(255,255,255,.08)}
+  h1{margin:0;font-size:20px;font-weight:700;letter-spacing:-.01em}
+  .sub{color:var(--muted);font-size:12px;margin-top:3px}
   .status{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-  .pill{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid var(--line);background:var(--paper);font-size:12px;font-weight:600}
-  .dot{width:10px;height:10px;border:1px solid var(--line);background:#0a0a0a}
-  .dot.ok{background:#111}.dot.bad{background:#0a0a0a;outline:3px solid #111;outline-offset:-5px}
-  .grid{display:grid;grid-template-columns:1.35fr .65fr;gap:20px}
-  @media (max-width:1100px){.grid{grid-template-columns:1fr}}
-  .panel{background:var(--paper);border:1px solid var(--line)}
-  .panel-h{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line);background:#0a0a0a}
-  .panel-h h2{margin:0;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
-  .panel-b{padding:16px}
+  .pill{display:inline-flex;align-items:center;gap:9px;padding:8px 14px;border-radius:999px;background:#171d2f;border:1px solid var(--line);color:var(--muted);font-size:12px}
+  .dot{width:8px;height:8px;border-radius:50%;background:#5f6f93}
+  .dot.ok{background:var(--green);box-shadow:0 0 0 4px rgba(16,185,129,.12)}
+  .dot.bad{background:var(--red);box-shadow:0 0 0 4px rgba(255,107,122,.12)}
+  .grid{display:grid;grid-template-columns:280px minmax(0,1fr) 360px;gap:18px;margin-top:18px}
+  @media (max-width:1280px){.grid{grid-template-columns:1fr 340px}.left-col{grid-column:1/-1}}
+  @media (max-width:980px){.grid{grid-template-columns:1fr}}
+  .panel{background:rgba(20,24,38,.86);border:1px solid var(--line);border-radius:22px;box-shadow:0 8px 30px rgba(0,0,0,.18);overflow:hidden}
+  .panel-h{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:16px 18px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.015)}
+  .panel-h h2{margin:0;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#dbe4ff}
+  .panel-b{padding:18px}
   .muted{color:var(--muted)}
-  textarea{width:100%;min-height:110px;resize:vertical;background:#0a0a0a;color:var(--ink);border:1px solid var(--line);padding:14px;font:inherit;font-size:15px;outline:none}
-  textarea:focus{box-shadow:inset 0 0 0 2px #fff}
-  .controls{display:flex;gap:14px 18px;flex-wrap:wrap;align-items:center;margin-top:14px;padding-top:14px;border-top:1px solid var(--soft)}
-  label{display:inline-flex;align-items:center;gap:8px;color:var(--ink);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.03em}
-  select,input[type="range"]{accent-color:#111}
-  select{background:#0a0a0a;color:var(--ink);border:1px solid var(--line);padding:9px 10px;font:inherit;font-size:13px;min-width:160px}
-  input[type="range"]{width:120px}
-   .btn{margin-left:auto;background:#fff;color:#000;border:1px solid #fff;padding:12px 20px;font:inherit;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
-  .btn:hover{background:#d9d9d9}
-  .btn:disabled{background:#777;border-color:#999;cursor:wait}
-  .btn-ghost{background:#0a0a0a;color:#111;border:1px solid var(--line);padding:8px 10px;font:inherit;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;cursor:pointer}
-  .btn-ghost:hover{background:#fff;color:#000}
+  /* left */
+  .bot-card{display:flex;flex-direction:column;align-items:center;text-align:center;padding:22px 18px}
+  .bot{width:92px;height:92px;border-radius:28px;background:linear-gradient(180deg,#8a76ff,#6C5CE7);display:grid;place-items:center;box-shadow:0 0 40px rgba(123,97,255,.35);margin-bottom:14px;border:1px solid rgba(255,255,255,.1)}
+  .bot-eyes{display:flex;gap:14px}
+  .eye{width:12px;height:12px;border-radius:50%;background:var(--cyan);box-shadow:0 0 14px rgba(0,229,255,.9)}
+  .bot-name{font-weight:700;font-size:16px;margin-top:4px}
+  .bot-sub{color:var(--muted);font-size:12px;margin-top:4px}
+  .stat-list{padding:0 16px 16px;display:flex;flex-direction:column;gap:10px}
+  .stat{display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--panel2);border:1px solid var(--line);border-radius:14px}
+  .stat-dot{width:8px;height:8px;border-radius:50%;background:var(--cyan);box-shadow:0 0 10px rgba(0,229,255,.45)}
+  .stat-dot.green{background:var(--green);box-shadow:0 0 10px rgba(16,185,129,.45)}
+  .stat-dot.violet{background:var(--violet);box-shadow:0 0 10px rgba(123,97,255,.45)}
+  .stat .label{font-size:12px;color:var(--muted)}
+  .stat .val{font-size:13px;font-weight:600;color:var(--text);margin-top:2px}
+  /* center */
+  textarea{width:100%;min-height:100px;resize:vertical;background:#101525;color:var(--text);border:1px solid #323c5e;border-radius:16px;padding:16px;font:inherit;font-size:15px;outline:none;transition:.15s}
+  textarea:focus{border-color:#6f86d6;box-shadow:0 0 0 4px rgba(123,97,255,.12)}
+  .controls{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:14px}
+  label{display:inline-flex;align-items:center;gap:8px;color:var(--muted);font-size:12px}
+  select{background:#101525;color:var(--text);border:1px solid #323c5e;border-radius:10px;padding:9px 12px;font:inherit}
+  input[type="range"]{accent-color:var(--violet);width:120px}
+  input[type="checkbox"]{accent-color:var(--violet)}
+  .btn{margin-left:auto;background:linear-gradient(135deg,var(--violet),#6657e6);color:white;border:0;padding:12px 22px;border-radius:12px;font-weight:700;cursor:pointer;box-shadow:0 8px 24px rgba(123,97,255,.25)}
+  .btn:hover{filter:brightness(1.07)}
+  .btn:disabled{opacity:.6;cursor:wait}
+  .btn-ghost{background:#171d2f;color:var(--muted);border:1px solid var(--line);padding:8px 12px;border-radius:10px;cursor:pointer;font-size:12px}
+  .btn-ghost:hover{color:var(--text);border-color:var(--line2)}
   .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
-  .chip{background:#0a0a0a;border:1px solid #777;color:#f0f0f0;padding:7px 10px;font:inherit;font-size:12px;cursor:pointer}
-  .chip:hover{border-color:#111;background:#1a1a1a}
+  .chip{background:#171d2f;border:1px solid #34405f;color:#b9c7e6;padding:7px 12px;border-radius:999px;font-size:12px;cursor:pointer}
+  .chip:hover{border-color:var(--violet);color:white}
   /* pipeline */
-  .pipeline{display:grid;grid-template-columns:repeat(5,minmax(120px,1fr));gap:0;border:1px solid var(--line)}
-  @media (max-width:900px){.pipeline{grid-template-columns:1fr 1fr}}
-  @media (max-width:560px){.pipeline{grid-template-columns:1fr}}
-  .step{min-height:110px;padding:14px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);background:#0a0a0a}
-  .step:nth-child(5n){border-right:0}
-  @media (max-width:900px){.step:nth-child(5n){border-right:1px solid var(--line)}}
-  .step .n{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;font-weight:700}
-  .step .s{margin-top:10px;font-weight:800;font-size:13px;letter-spacing:.03em}
-  .step .d{margin-top:8px;color:#d8d8d8;font-size:12px;white-space:pre-wrap;word-break:break-word;line-height:1.5}
-  .step.pass{background:#111111}.step.pass .s{color:var(--good)}
-  .step.blocked{background:#fff;color:#000}.step.blocked .n,.step.blocked .d{color:#333}.step.blocked .s{color:#000}
-  .step.running{background:#0a0a0a;box-shadow:inset 0 0 0 2px #fff}.step.running .s{color:#111}
-  .step.skipped{background:#0f0f0f}.step.skipped .s{color:#b0b0b0}
-   .pulse{display:inline-block;width:10px;height:10px;border:2px solid #fff;margin-right:8px;vertical-align:middle;animation:blink .8s steps(2,start) infinite}
-  @keyframes blink{to{visibility:hidden}}
+  .pipeline{display:grid;grid-template-columns:repeat(5,minmax(120px,1fr));gap:12px}
+  @media (max-width:1100px){.pipeline{grid-template-columns:repeat(2,1fr)}}
+  .step{padding:16px;background:#11182a;border:1px solid var(--line);border-radius:16px;min-height:104px}
+  .step .n{font-size:10px;color:var(--muted2);text-transform:uppercase;letter-spacing:.1em;font-weight:700}
+  .step .s{margin-top:10px;font-weight:700;font-size:13px}
+  .step .d{margin-top:8px;color:var(--muted);font-size:12px;line-height:1.55;white-space:pre-wrap;word-break:break-word}
+  .step.pass{border-color:rgba(16,185,129,.35);background:rgba(16,185,129,.06)} .step.pass .s{color:#5ee2a0}
+  .step.blocked{border-color:rgba(255,107,122,.4);background:rgba(255,107,122,.08)} .step.blocked .s{color:#ff8f9b}
+  .step.running{border-color:rgba(123,97,255,.55);background:rgba(123,97,255,.10);box-shadow:0 0 0 1px rgba(123,97,255,.15),0 0 24px rgba(123,97,255,.10)} .step.running .s{color:#c4b5ff}
+  .step.skipped{opacity:.72} .step.skipped .s{color:var(--amber)}
+  .pulse{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--cyan);margin-right:8px;vertical-align:middle;box-shadow:0 0 12px rgba(0,229,255,.9);animation:pulse 1s infinite}
+  @keyframes pulse{0%{transform:scale(1);opacity:1}100%{transform:scale(1.8);opacity:0}}
   /* result */
-  .answer{font-size:15px;line-height:1.8;white-space:pre-wrap;min-height:40px}
-  .meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;padding-top:14px;border-top:1px solid var(--soft)}
-  .tag{font-size:11px;padding:5px 9px;border:1px solid #777;color:#f0f0f0;background:#0a0a0a;font-weight:600}
-  .tag.good{border-color:#111;background:#111111}
-  .tag.bad{border-color:#fff;background:#fff;color:#000}
-  .sources{margin-top:14px}
-  .sources a{display:block;padding:10px 12px;margin-top:8px;background:#0a0a0a;border:1px solid var(--line);color:#111;text-decoration:none;font-size:13px}
-  .sources a:hover{background:#111;color:#fff}
-  details{margin-top:12px;border:1px solid var(--line);background:#0a0a0a}
-  summary{padding:12px 14px;cursor:pointer;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;list-style:none}
-  summary::-webkit-details-marker{display:none}
-  summary::before{content:"+ ";font-weight:700}
-  details[open] summary::before{content:"- "}
-  .details-b{padding:0 14px 14px;border-top:1px solid var(--soft)}
-  .kv{display:grid;grid-template-columns:220px 1fr;gap:10px 16px;font-size:12.5px;padding-top:14px}
-  .k{color:var(--muted);font-weight:600;text-transform:uppercase;font-size:11px;letter-spacing:.04em}
-  .v{white-space:pre-wrap;word-break:break-word}
-  pre{margin:0;padding:14px;background:#050505;border:1px solid #555;overflow:auto;max-height:320px;color:#111;font:12px/1.7 ui-monospace,SFMono-Regular,Consolas,monospace}
-  .badge{display:inline-block;padding:2px 8px;border:1px solid #111;font-size:11px;font-weight:700}
-  .badge.ok{background:#0a0a0a;color:#111}
-  .badge.bad{background:#fff;color:#000}
-  .badge.warn{background:#1a1a1a;color:#cfcfcf;border-color:#999}
+  .answer{font-size:15px;line-height:1.8;white-space:pre-wrap;min-height:42px;color:#edf2ff}
+  .meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+  .tag{font-size:11px;padding:5px 10px;border-radius:999px;background:#171d2f;border:1px solid var(--line);color:#c6d3ea}
+  .tag.good{color:#8ef0bf;border-color:rgba(16,185,129,.3);background:rgba(16,185,129,.08)}
+  .tag.bad{color:#ffb1ba;border-color:rgba(255,107,122,.3);background:rgba(255,107,122,.08)}
+  .sources a{display:block;padding:11px 14px;margin-top:8px;background:#11182a;border:1px solid var(--line);border-radius:12px;color:#9ec0ff;text-decoration:none;font-size:13px}
+  .sources a:hover{border-color:#5d78c7;background:#151d33}
+  details{margin-top:12px;border:1px solid var(--line);border-radius:16px;background:#11182a;overflow:hidden}
+  summary{padding:13px 14px;cursor:pointer;color:#dbe4ff;font-size:13px;font-weight:600}
+  .details-b{padding:0 14px 14px;border-top:1px solid var(--line)}
+  .kv{display:grid;grid-template-columns:190px 1fr;gap:10px 16px;font-size:12.5px;padding-top:14px}
+  .k{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.05em}
+  .v{white-space:pre-wrap;word-break:break-word;color:#e8efff}
+  pre{margin:0;padding:14px;background:#0c1222;border:1px solid #28314d;border-radius:12px;overflow:auto;max-height:320px;color:#d7e3ff;font:12px/1.7 ui-monospace,SFMono-Regular,Consolas,monospace}
+  .badge{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700}
+  .badge.ok{background:rgba(16,185,129,.12);color:#7ee8b3}
+  .badge.bad{background:rgba(255,107,122,.12);color:#ff9aa6}
+  .badge.warn{background:rgba(251,191,36,.10);color:#ffd57a}
   /* history */
-  .history{max-height:780px;overflow:auto}
-  .hitem{padding:14px 16px;border-bottom:1px solid var(--soft);background:#0a0a0a;cursor:pointer}
-  .hitem:hover{background:#161616}
+  .history{max-height:820px;overflow:auto;padding:12px}
+  .hitem{padding:14px;border:1px solid var(--line);border-radius:16px;background:#11182a;margin-bottom:10px;cursor:pointer;transition:.15s}
+  .hitem:hover{border-color:#4e6196;transform:translateY(-1px)}
   .hrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-  .htime{margin-left:auto;color:var(--muted);font-size:11px;font-family:ui-monospace,Consolas,monospace}
-  .hq{margin-top:8px;font-weight:700;font-size:13px;line-height:1.4}
-  .ha{margin-top:6px;color:#cfcfcf;font-size:12px;max-height:38px;overflow:hidden}
+  .htime{margin-left:auto;color:var(--muted2);font-size:11px}
+  .hq{margin-top:9px;font-weight:600;font-size:13px;line-height:1.45;color:#f0f4ff}
+  .ha{margin-top:6px;color:var(--muted);font-size:12px;max-height:40px;overflow:hidden}
   .empty{padding:28px;text-align:center;color:var(--muted);font-size:13px}
-  .error{margin-top:12px;padding:12px 14px;border:1px solid #fff;background:#fff;color:#000;font-size:13px}
+  .error{margin-top:12px;padding:13px 14px;border-radius:12px;border:1px solid rgba(255,107,122,.35);background:rgba(255,107,122,.08);color:#ffc3ca;font-size:13px}
   .hidden{display:none !important}
-  .foot{margin-top:20px;padding-top:14px;border-top:1px solid var(--soft);color:var(--muted);font-size:11px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;text-transform:uppercase;letter-spacing:.04em}
+  .footer{margin-top:18px;padding:10px 4px;color:var(--muted2);font-size:12px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 </style>
 </head>
 <body>
 <div class="app">
   <div class="top">
     <div class="brand">
-      <h1>arXiv Paper Curator</h1>
-      <div class="sub">Unified RAG Dashboard / Colang Guardrails / Pipeline Trace / History</div>
+      <div class="logo">A</div>
+      <div>
+        <h1>arXiv Paper Curator</h1>
+        <div class="sub">AI RAG dashboard · Colang guardrails · live pipeline · history</div>
+      </div>
     </div>
     <div class="status">
-      <span class="pill"><span class="dot" id="statusDot"></span><span id="statusText">CHECKING API</span></span>
-      <span class="pill">LOCALHOST:8001</span>
+      <span class="pill"><span class="dot" id="statusDot"></span><span id="statusText">Checking API…</span></span>
+      <span class="pill" style="color:#b9d5ff;border-color:#2f446d">Logfire connected</span>
     </div>
   </div>
 
   <div class="grid">
-    <div style="display:flex;flex-direction:column;gap:20px">
+    <div class="panel left-col">
+      <div class="bot-card">
+        <div class="bot"><div class="bot-eyes"><span class="eye"></span><span class="eye"></span></div></div>
+        <div class="bot-name">Research Agent</div>
+        <div class="bot-sub">Grounded answers from indexed arXiv papers</div>
+      </div>
+      <div class="stat-list">
+        <div class="stat"><span class="stat-dot"></span><div><div class="label">Pipeline</div><div class="val">Guardrail → Retrieve → Generate</div></div></div>
+        <div class="stat"><span class="stat-dot violet"></span><div><div class="label">Guardrails</div><div class="val">Colang (local, active)</div></div></div>
+        <div class="stat"><span class="stat-dot green"></span><div><div class="label">Observability</div><div class="val">Logfire + local history</div></div></div>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:18px">
       <div class="panel">
-        <div class="panel-h"><h2>Query</h2><span class="muted" style="font-size:11px;letter-spacing:.04em">GUARDRAIL → RETRIEVE → GRADE → GENERATE → OUTPUT GUARDRAIL</span></div>
+        <div class="panel-h"><h2>Ask a question</h2><span class="muted" style="font-size:12px">Unified flow with guardrails and trace</span></div>
         <div class="panel-b">
-          <textarea id="q" placeholder="ASK A RESEARCH QUESTION..."></textarea>
+          <textarea id="q" placeholder="Ask a research question… e.g. What is the transformer architecture?"></textarea>
           <div class="controls">
             <label>Provider
               <select id="provider">
@@ -138,14 +174,12 @@
       </div>
 
       <div class="panel">
-        <div class="panel-h"><h2>Pipeline</h2><span class="muted" id="pipelineState" style="font-size:11px;letter-spacing:.05em">IDLE</span></div>
-        <div class="panel-b" style="padding:0">
-          <div class="pipeline" id="pipeline"></div>
-        </div>
+        <div class="panel-h"><h2>Live pipeline</h2><span class="muted" id="pipelineState" style="font-size:12px">idle</span></div>
+        <div class="panel-b"><div class="pipeline" id="pipeline"></div></div>
       </div>
 
       <div class="panel">
-        <div class="panel-h"><h2>Result</h2><span class="muted" id="resultMeta" style="font-size:11px;letter-spacing:.05em"></span></div>
+        <div class="panel-h"><h2>Result</h2><span class="muted" id="resultMeta" style="font-size:12px"></span></div>
         <div class="panel-b">
           <div id="errorBox" class="error hidden"></div>
           <div class="answer" id="answer">Ask a question to see the answer, guardrail decision, and full trace.</div>
@@ -176,11 +210,10 @@
     </div>
   </div>
 
-  <div class="foot">
-    <span>API / DOCS: LOCALHOST:8001</span>
-    <span>UI: /UI</span>
-    <span>OPENSEARCH: LOCALHOST:5601</span>
-    <span>LOGFIRE: RATNADEEPBUSINESS321/AGENTIC-RAG-PROJECT-AGENTOPS</span>
+  <div class="footer">
+    <span>API / Docs: localhost:8001</span>
+    <span>OpenSearch: localhost:5601</span>
+    <span>Logfire: ratnadeepbusiness321 / agentic-rag-project-agentops</span>
   </div>
 </div>
 
@@ -197,12 +230,12 @@ $("clearHistory").onclick = async () => { await fetch('/api/v1/history',{method:
 
 function setStatus(ok, text){ $("statusDot").className = "dot " + (ok ? "ok":"bad"); $("statusText").textContent = text; }
 async function checkHealth(){
-  try { const r = await fetch('/api/v1/health'); const j = await r.json(); setStatus(j.status==='ok', j.status==='ok' ? 'API ONLINE / READY' : 'API DEGRADED'); }
-  catch { setStatus(false, 'API OFFLINE'); }
+  try { const r = await fetch('/api/v1/health'); const j = await r.json(); setStatus(j.status==='ok', j.status==='ok' ? 'API online · ready' : 'API degraded'); }
+  catch { setStatus(false, 'API offline'); }
 }
 function badge(v){
   const s = String(v ?? '');
-  if (!s) return '<span class="badge warn">N/A</span>';
+  if (!s) return '<span class="badge warn">n/a</span>';
   const low = s.toLowerCase();
   if (low.includes('pass') || low.includes('allow') || low==='none') return '<span class="badge ok">'+esc(s)+'</span>';
   if (low.includes('block') || low.includes('fail')) return '<span class="badge bad">'+esc(s)+'</span>';
@@ -237,7 +270,7 @@ function setRunningPipeline(agentic){
   if (agentic) { s[0].status='running'; s[0].detail='Checking Colang rails...'; }
   else { s[1].status='running'; s[1].detail='Searching OpenSearch...'; }
   renderPipeline(s);
-  $("pipelineState").textContent = 'RUNNING';
+  $("pipelineState").textContent = 'running';
 }
 function derivePipeline(j, mode){
   if (j && Array.isArray(j.pipeline)) return j.pipeline;
@@ -267,7 +300,7 @@ function showSources(list){
   (list||[]).forEach(s=>{
     const a=document.createElement('a');
     if (typeof s === 'string'){ a.href=s; a.textContent=s; }
-    else { const id=(s.arxiv_id||'').split('v')[0]; a.href=s.url||('https://arxiv.org/abs/'+id); a.textContent=(s.title||id||'Paper') + (id?` / ARXIV:${id}`:''); }
+    else { const id=(s.arxiv_id||'').split('v')[0]; a.href=s.url||('https://arxiv.org/abs/'+id); a.textContent=(s.title||id||'Paper') + (id?` · arXiv:${id}`:''); }
     a.target='_blank'; a.rel='noopener'; box.appendChild(a);
   });
 }
@@ -303,7 +336,7 @@ async function ask(){
   $("errorBox").classList.add('hidden'); $("errorBox").textContent='';
   $("answer").textContent = 'Running...';
   $("meta").innerHTML=''; $("sources").innerHTML=''; $("guardBox").classList.add('hidden'); $("reqBox").classList.add('hidden'); $("resBox").classList.add('hidden');
-  $("askBtn").disabled = true; $("resultMeta").textContent = 'RUNNING';
+  $("askBtn").disabled = true; $("resultMeta").textContent = 'running';
   setRunningPipeline(agentic);
   const t0 = Date.now();
   try {
@@ -321,24 +354,24 @@ async function ask(){
     $("answer").textContent = j.answer || '(empty answer)';
     const blocked = (j.guardrail_score===0) || String(j.guardrail_filter||'').toLowerCase().includes('blocked') || String(j.output_guardrail_filter||'').toLowerCase().includes('blocked');
     setMeta([
-      {text:`MODE: ${mode.toUpperCase()}`},
-      {text:`PROVIDER: ${(body.provider || 'default').toUpperCase()}`},
-      {text:`CHUNKS: ${j.chunks_used ?? '?'}`},
-      {text:`TIME: ${(ms/1000).toFixed(1)}S`},
-      blocked ? {text:'GUARDRAIL: BLOCKED', bad:true} : {text:'GUARDRAIL: OK', good:true},
+      {text:`mode: ${mode}`},
+      {text:`provider: ${body.provider || 'default'}`},
+      {text:`chunks: ${j.chunks_used ?? '?'}`},
+      {text:`time: ${(ms/1000).toFixed(1)}s`},
+      blocked ? {text:'guardrail: BLOCKED', bad:true} : {text:'guardrail: OK', good:true},
     ]);
     showSources(j.sources);
     const pipeline = derivePipeline(j, mode);
     renderPipeline(pipeline);
-    $("pipelineState").textContent = blocked ? 'BLOCKED' : 'COMPLETED';
+    $("pipelineState").textContent = blocked ? 'blocked' : 'completed';
     showGuardrails(j, mode, ms);
-    $("resultMeta").textContent = blocked ? 'BLOCKED BY GUARDRAIL' : 'COMPLETED';
+    $("resultMeta").textContent = blocked ? 'blocked by guardrail' : 'completed';
     await loadHistory();
   } catch (e) {
     $("errorBox").textContent = e.message;
     $("errorBox").classList.remove('hidden');
-    $("pipelineState").textContent = 'ERROR';
-    $("resultMeta").textContent = 'ERROR';
+    $("pipelineState").textContent = 'error';
+    $("resultMeta").textContent = 'error';
     renderPipeline([{name:'Request',status:'blocked',detail:e.message}]);
   } finally {
     $("askBtn").disabled = false;
@@ -359,8 +392,8 @@ async function loadHistory(){
       d.innerHTML = `
         <div class="hrow">
           <span class="badge ${blocked?'bad':'ok'}">${blocked?'BLOCKED':'OK'}</span>
-          <span class="badge warn">${esc((item.type||'ask').toUpperCase())}</span>
-          ${item.provider?`<span class="badge warn">${esc(item.provider.toUpperCase())}</span>`:''}
+          <span class="badge warn">${esc(item.type||'ask')}</span>
+          ${item.provider?`<span class="badge warn">${esc(item.provider)}</span>`:''}
           <span class="htime">${esc(ts)}</span>
         </div>
         <div class="hq">${esc(item.query||'')}</div>
@@ -379,12 +412,12 @@ function loadItem(item){
   $("errorBox").classList.add('hidden');
   showJson(item.request || {}, resp);
   const blocked = !!item.guardrail_blocked || String(item.guardrail_filter||'').toLowerCase().includes('blocked');
-  setMeta([{text:`MODE: ${mode.toUpperCase()}`},{text:`PROVIDER: ${(item.provider||'default').toUpperCase()}`},{text:`CHUNKS: ${resp.chunks_used ?? '?'}`},{text:`TIME: ${item.duration_s ?? '?'}S`}, blocked?{text:'GUARDRAIL: BLOCKED',bad:true}:{text:'GUARDRAIL: OK',good:true}]);
+  setMeta([{text:`mode: ${mode}`},{text:`provider: ${item.provider||'default'}`},{text:`chunks: ${resp.chunks_used ?? '?'}`},{text:`time: ${item.duration_s ?? '?'}s`}, blocked?{text:'guardrail: BLOCKED',bad:true}:{text:'guardrail: OK',good:true}]);
   showSources(item.sources || resp.sources || []);
   renderPipeline(item.pipeline || derivePipeline(resp, mode));
   showGuardrails(resp, mode, (item.duration_s||0)*1000);
-  $("pipelineState").textContent = blocked ? 'BLOCKED' : 'COMPLETED';
-  $("resultMeta").textContent = 'LOADED FROM HISTORY';
+  $("pipelineState").textContent = blocked ? 'blocked' : 'completed';
+  $("resultMeta").textContent = 'loaded from history';
   window.scrollTo({top:0,behavior:'smooth'});
 }
 
