@@ -1,15 +1,16 @@
 from fastapi import APIRouter
 from sqlalchemy import text
 
-from ..dependencies import DatabaseDep, OpenSearchDep, SettingsDep
+from ..dependencies import DatabaseDep, LLMDep, OpenSearchDep, SettingsDep
 from ..schemas.api.health import HealthResponse, ServiceStatus
-from ..services.openai_llm.client import OpenAILLMClient
 
 router = APIRouter()
 
 
 @router.get("/health", response_model=HealthResponse, tags=["Health"])
-async def health_check(settings: SettingsDep, database: DatabaseDep, opensearch_client: OpenSearchDep) -> HealthResponse:
+async def health_check(
+    settings: SettingsDep, database: DatabaseDep, opensearch_client: OpenSearchDep, llm_client: LLMDep
+) -> HealthResponse:
     """Comprehensive health check endpoint for monitoring and load balancer probes.
 
     :returns: Service health status with version and connectivity checks
@@ -52,15 +53,14 @@ async def health_check(settings: SettingsDep, database: DatabaseDep, opensearch_
     _check_service("database", _check_database)
     _check_service("opensearch", _check_opensearch)
 
-    # OpenAI API health check
+    # LLM health check via the configured provider client (OpenAI / Bedrock / Ollama)
     try:
-        llm_client = OpenAILLMClient(settings)
-        openai_health = await llm_client.health_check()
-        services["openai"] = ServiceStatus(status=openai_health["status"], message=openai_health["message"])
-        if openai_health["status"] != "healthy":
+        llm_health = await llm_client.health_check()
+        services["llm"] = ServiceStatus(status=llm_health["status"], message=llm_health["message"])
+        if llm_health["status"] != "healthy":
             overall_status = "degraded"
     except Exception as e:
-        services["openai"] = ServiceStatus(status="unhealthy", message=str(e))
+        services["llm"] = ServiceStatus(status="unhealthy", message=str(e))
         overall_status = "degraded"
 
     return HealthResponse(
