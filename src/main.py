@@ -1,5 +1,9 @@
-import fcntl
 import logging
+
+try:
+    import fcntl  # Unix-only; used for the single-worker Telegram bot lock
+except ImportError:  # Windows: no fcntl — bot lock is skipped (see lifespan)
+    fcntl = None
 import os
 from contextlib import asynccontextmanager
 
@@ -159,12 +163,16 @@ async def lifespan(app: FastAPI):
         # process exits, so a container restart cleanly re-acquires it.
         _telegram_lock_fd = None
         _telegram_lock_acquired = False
-        try:
-            _telegram_lock_fd = open("/tmp/telegram_bot.lock", "w")
-            fcntl.flock(_telegram_lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        if fcntl is None:
+            # Windows: no file locking available; run the bot in this (single) process.
             _telegram_lock_acquired = True
-        except IOError:
-            logger.info("Telegram bot lock held by another worker — skipping in this worker")
+        else:
+            try:
+                _telegram_lock_fd = open("/tmp/telegram_bot.lock", "w")
+                fcntl.flock(_telegram_lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                _telegram_lock_acquired = True
+            except IOError:
+                logger.info("Telegram bot lock held by another worker — skipping in this worker")
 
         if _telegram_lock_acquired:
             telegram_service = make_telegram_service(
