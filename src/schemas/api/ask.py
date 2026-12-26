@@ -10,6 +10,9 @@ class AskRequest(BaseModel):
     top_k: int = Field(3, description="Number of top chunks to retrieve", ge=1, le=10)
     use_hybrid: bool = Field(True, description="Use hybrid search (BM25 + vector)")
     model: Optional[str] = Field(None, description="Model ID for generation (provider-specific; omit to use server-configured default)")
+    provider: Optional[str] = Field(
+        None, description="LLM provider for this request only: 'ollama' (local), 'groq', or 'openai'. Omit to use the server default (PROVIDER env)."
+    )
     categories: Optional[List[str]] = Field(None, description="Filter by arXiv categories")
 
     class Config:

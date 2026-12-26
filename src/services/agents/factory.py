@@ -20,6 +20,7 @@ def make_agentic_rag_service(
     top_k: int = 3,
     use_hybrid: bool = True,
     settings: Optional[Settings] = None,
+    llm_provider: Optional[str] = None,
 ) -> AgenticRAGService:
     """Create AgenticRAGService with dependency injection.
 
@@ -39,12 +40,13 @@ def make_agentic_rag_service(
     if settings is None:
         settings = get_settings()
 
-    # Pick the model ID based on provider
-    if settings.provider == "bedrock":
+    # Pick the model ID based on provider (per-request override wins over env)
+    effective_provider = (llm_provider or settings.provider or "").lower()
+    if effective_provider == "bedrock":
         model = settings.bedrock.model_id
-    elif settings.provider == "ollama":
+    elif effective_provider == "ollama":
         model = settings.ollama_model
-    elif settings.provider == "groq":
+    elif effective_provider == "groq":
         model = settings.groq_model
     else:
         model = settings.openai_model

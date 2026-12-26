@@ -94,18 +94,20 @@ async def lifespan(app: FastAPI):
         app.state.arxiv_client = make_arxiv_client()
         app.state.pdf_parser = make_pdf_parser_service()
         app.state.embeddings_service = make_embeddings_service()
+        # Registry of LLM clients selectable per-request via AskRequest.provider.
+        # Construction is cheap/network-free (real clients connect lazily), so
+        # build all local/cloud clients up front; PROVIDER env picks the default.
+        llm_clients = {
+            "ollama": make_ollama_client(),
+            "groq": make_groq_llm_client(),
+            "openai": make_openai_llm_client(),
+        }
         if settings.provider == "bedrock":
-            app.state.llm_client = make_bedrock_llm_client(settings)
-            logger.info(f"LLM provider: AWS Bedrock (model={settings.bedrock.model_id})")
-        elif settings.provider == "ollama":
-            app.state.llm_client = make_ollama_client()
-            logger.info(f"LLM provider: Ollama local (model={settings.ollama_model}, host={settings.ollama_host})")
-        elif settings.provider == "groq":
-            app.state.llm_client = make_groq_llm_client()
-            logger.info(f"LLM provider: Groq cloud free tier (model={settings.groq_model})")
-        else:
-            app.state.llm_client = make_openai_llm_client()
-            logger.info(f"LLM provider: OpenAI (model={settings.openai_model})")
+            llm_clients["bedrock"] = make_bedrock_llm_client(settings)
+        app.state.llm_clients = llm_clients
+        default_provider = (settings.provider or "ollama").lower()
+        app.state.llm_client = llm_clients.get(default_provider) or llm_clients["ollama"]
+        logger.info(f"LLM providers available: {sorted(llm_clients)} (default={default_provider})")
 
         app.state.guardrails_service = make_bedrock_guardrails_service(settings)
         guardrail_status = f"guardrail_id={settings.bedrock.guardrail_id}" if settings.bedrock.guardrail_id else "disabled (no guardrail_id)"

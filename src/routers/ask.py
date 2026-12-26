@@ -5,7 +5,7 @@ from typing import Dict, List
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import StreamingResponse
-from src.dependencies import CacheDep, EmbeddingsDep, LangfuseDep, LLMDep, OpenSearchDep
+from src.dependencies import CacheDep, EmbeddingsDep, LangfuseDep, LLMDep, OpenSearchDep, get_llm_client_for_provider
 from src.schemas.api.ask import AskRequest, AskResponse
 from src.services.langfuse.tracer import RAGTracer
 
@@ -87,6 +87,12 @@ async def ask_question(
     cache_client: CacheDep,
 ) -> AskResponse:
     """Clean RAG endpoint with essential tracing and exact match caching."""
+
+    if request.provider:
+        try:
+            llm_client = get_llm_client_for_provider(http_request, request.provider)
+        except ValueError as e:
+            raise HTTPException(status_code=422, detail=str(e))
 
     rag_tracer = RAGTracer(langfuse_tracer)
     start_time = time.time()
@@ -198,6 +204,7 @@ async def ask_question(
 @stream_router.post("/stream")
 async def ask_question_stream(
     request: AskRequest,
+    http_request: Request,
     opensearch_client: OpenSearchDep,
     embeddings_service: EmbeddingsDep,
     llm_client: LLMDep,
@@ -205,6 +212,12 @@ async def ask_question_stream(
     cache_client: CacheDep,
 ) -> StreamingResponse:
     """Clean streaming RAG endpoint."""
+
+    if request.provider:
+        try:
+            llm_client = get_llm_client_for_provider(http_request, request.provider)
+        except ValueError as e:
+            raise HTTPException(status_code=422, detail=str(e))
 
     async def generate_stream():
         rag_tracer = RAGTracer(langfuse_tracer)

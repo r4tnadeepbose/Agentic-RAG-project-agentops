@@ -1,5 +1,5 @@
-from fastapi import APIRouter, HTTPException
-from src.dependencies import AgenticRAGDep, LangfuseDep
+from fastapi import APIRouter, HTTPException, Request
+from src.dependencies import AgenticRAGDep, LangfuseDep, get_agentic_service_for_provider
 from src.schemas.api.ask import AgenticAskResponse, AskRequest, FeedbackRequest, FeedbackResponse
 
 router = APIRouter(prefix="/api/v1", tags=["agentic-rag"])
@@ -8,6 +8,7 @@ router = APIRouter(prefix="/api/v1", tags=["agentic-rag"])
 @router.post("/ask-agentic", response_model=AgenticAskResponse)
 async def ask_agentic(
     request: AskRequest,
+    http_request: Request,
     agentic_rag: AgenticRAGDep,
 ) -> AgenticAskResponse:
     """
@@ -37,6 +38,13 @@ async def ask_agentic(
         HTTPException: If processing fails
     """
     try:
+        # Per-request provider override: use a cached agentic service bound to
+        # that provider's client+model; otherwise the default injected service.
+        if request.provider:
+            try:
+                agentic_rag = get_agentic_service_for_provider(http_request, request.provider)
+            except ValueError as e:
+                raise HTTPException(status_code=422, detail=str(e))
         result = await agentic_rag.ask(
             query=request.query,
             model=request.model,

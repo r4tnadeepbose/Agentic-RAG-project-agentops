@@ -43,6 +43,10 @@
   .row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-top: 12px; }
   .row label { font-size: 13.5px; color: var(--dim); display: inline-flex; gap: 6px; align-items: center; }
   input[type="range"] { width: 130px; accent-color: var(--accent); }
+  select {
+    background: var(--card2); color: var(--text); border: 1px solid var(--line);
+    border-radius: 8px; padding: 6px 8px; font-size: 13.5px; font-family: inherit;
+  }
   button.ask {
     margin-left: auto; background: var(--accent); color: #fff; border: 0; border-radius: 12px;
     padding: 12px 26px; font-size: 16px; font-weight: 600; cursor: pointer;
@@ -94,6 +98,14 @@
     <div class="row">
       <label>Chunks to read: <input type="range" id="topk" min="1" max="10" value="3"> <b id="topkVal">3</b></label>
       <label><input type="checkbox" id="hybrid" checked> Hybrid search (keywords + meaning)</label>
+      <label>AI provider:
+        <select id="provider">
+          <option value="">Server default</option>
+          <option value="ollama">Local Ollama (free, offline)</option>
+          <option value="groq">Groq (fast cloud, free tier)</option>
+          <option value="openai">OpenAI (needs key)</option>
+        </select>
+      </label>
       <button class="ask" id="askBtn">Ask 📚</button>
     </div>
 
@@ -198,7 +210,9 @@
     resetResult();
     const t0 = Date.now();
     const body = { query, top_k: Number($("topk").value), use_hybrid: $("hybrid").checked };
-    // model omitted on purpose: the API uses its configured provider default (local Ollama).
+    // model omitted on purpose: each provider client uses its own configured default model.
+    const prov = $("provider").value;
+    if (prov) body.provider = prov;
     showThinking(true, mode === "stream");
     try {
       if (mode === "stream") await askStream(body, t0);
@@ -214,6 +228,7 @@
     const j = await r.json();
     $("answer").textContent = j.answer || "(empty answer)";
     const meta = ["mode: " + (j.search_mode || "?"), "chunks used: " + (j.chunks_used ?? "?"), "time: " + ((Date.now() - t0) / 1000).toFixed(1) + "s"];
+    if ($("provider").value) meta.push("provider: " + $("provider").value);
     if (j.retrieval_attempts != null) meta.push("retrieval attempts: " + j.retrieval_attempts);
     if (j.rewritten_query) meta.push("rewritten: “" + j.rewritten_query + "”");
     if (j.guardrail_filter) meta.push("guardrail: " + j.guardrail_filter);
@@ -238,7 +253,9 @@
         if (j.done && j.answer && !$("answer").textContent) $("answer").textContent = j.answer;
       }
     }
-    addMeta(["mode: " + (meta?.search_mode || "stream"), "chunks used: " + (meta?.chunks_used ?? "?"), "time: " + ((Date.now() - t0) / 1000).toFixed(1) + "s"]);
+    const streamMeta = ["mode: " + (meta?.search_mode || "stream"), "chunks used: " + (meta?.chunks_used ?? "?"), "time: " + ((Date.now() - t0) / 1000).toFixed(1) + "s"];
+    if ($("provider").value) streamMeta.push("provider: " + $("provider").value);
+    addMeta(streamMeta);
     if (!$("answer").textContent) $("answer").textContent = "(no answer text)";
   }
 </script>

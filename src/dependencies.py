@@ -73,6 +73,38 @@ def get_llm_client(request: Request) -> LLMClientProtocol:
     return request.app.state.llm_client
 
 
+def get_llm_client_for_provider(request: Request, provider: str) -> LLMClientProtocol:
+    """Resolve a per-request LLM client by provider name (ollama/groq/openai/bedrock).
+
+    Raises ValueError for unknown/unavailable providers (routers map it to 422).
+    """
+    provider = (provider or "").lower()
+    clients = getattr(request.app.state, "llm_clients", {}) or {}
+    if provider in clients:
+        return clients[provider]
+    raise ValueError(f"Unknown LLM provider {provider!r}. Available: {sorted(clients) or ['(none configured)']}")
+
+
+def get_agentic_service_for_provider(request: Request, provider: str) -> AgenticRAGService:
+    """Return a cached AgenticRAGService bound to the requested provider's LLM client."""
+    provider = (provider or "").lower()
+    cache = getattr(request.app.state, "agentic_services", None)
+    if cache is None:
+        cache = request.app.state.agentic_services = {}
+    if provider not in cache:
+        llm_client = get_llm_client_for_provider(request, provider)  # raises ValueError if unknown
+        cache[provider] = make_agentic_rag_service(
+            opensearch_client=request.app.state.opensearch_client,
+            llm_client=llm_client,
+            embeddings_client=request.app.state.embeddings_service,
+            langfuse_tracer=request.app.state.langfuse_tracer,
+            guardrails_service=request.app.state.guardrails_service,
+            settings=request.app.state.settings,
+            llm_provider=provider,
+        )
+    return cache[provider]
+
+
 def get_guardrails_service(request: Request) -> BedrockGuardrailsService:
     """Get Bedrock Guardrails service from the request state."""
     return request.app.state.guardrails_service
