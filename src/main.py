@@ -21,6 +21,7 @@ from src.services.cache.factory import make_cache_client
 from src.services.embeddings.factory import make_embeddings_service
 from src.services.langfuse.factory import make_langfuse_tracer
 from src.services.logfire.factory import configure_logfire
+from src.services.ollama.factory import make_ollama_client
 from src.services.openai_llm.factory import make_openai_llm_client
 from src.services.opensearch.factory import make_opensearch_client
 from src.services.pdf_parser.factory import make_pdf_parser_service
@@ -89,6 +90,9 @@ async def lifespan(app: FastAPI):
         if settings.provider == "bedrock":
             app.state.llm_client = make_bedrock_llm_client(settings)
             logger.info(f"LLM provider: AWS Bedrock (model={settings.bedrock.model_id})")
+        elif settings.provider == "ollama":
+            app.state.llm_client = make_ollama_client()
+            logger.info(f"LLM provider: Ollama local (model={settings.ollama_model}, host={settings.ollama_host})")
         else:
             app.state.llm_client = make_openai_llm_client()
             logger.info(f"LLM provider: OpenAI (model={settings.openai_model})")
@@ -122,7 +126,11 @@ async def lifespan(app: FastAPI):
             langfuse_tracer=app.state.langfuse_tracer,
             guardrails_service=app.state.guardrails_service,
             model_name=(
-                settings.bedrock.model_id if settings.provider == "bedrock" else settings.openai_model
+                settings.bedrock.model_id
+                if settings.provider == "bedrock"
+                else settings.ollama_model
+                if settings.provider == "ollama"
+                else settings.openai_model
             ),
         )
         app.state.supervisor_agent = SupervisorAgent(

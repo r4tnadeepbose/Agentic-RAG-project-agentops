@@ -17,6 +17,7 @@ class OllamaClient:
     def __init__(self, settings: Settings):
         """Initialize Ollama client with settings."""
         self.base_url = settings.ollama_host
+        self.default_model = getattr(settings, "ollama_model", "qwen3:4b")
         self.timeout = httpx.Timeout(float(settings.ollama_timeout))
         self.prompt_builder = RAGPromptBuilder()
         self.response_parser = ResponseParser()
@@ -211,7 +212,7 @@ class OllamaClient:
         self,
         query: str,
         chunks: List[Dict[str, Any]],
-        model: str = "llama3.2",
+        model: Optional[str] = None,
         use_structured_output: bool = False,
     ) -> Dict[str, Any]:
         """
@@ -226,6 +227,8 @@ class OllamaClient:
         Returns:
             Dictionary with answer, sources, confidence, and citations
         """
+        # Callers may pass model=None (e.g. AskRequest.model unset) -> configured default
+        model = model or self.default_model
         try:
             if use_structured_output:
                 # Use structured output with Pydantic model
@@ -292,7 +295,7 @@ class OllamaClient:
         self,
         query: str,
         chunks: List[Dict[str, Any]],
-        model: str = "llama3.2",
+        model: Optional[str] = None,
     ):
         """
         Generate a streaming RAG answer using retrieved chunks.
@@ -305,6 +308,7 @@ class OllamaClient:
         Yields:
             Streaming response chunks with partial answers
         """
+        model = model or self.default_model
         try:
             # Create prompt for streaming (simpler than structured)
             prompt = self.prompt_builder.create_rag_prompt(query, chunks)

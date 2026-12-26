@@ -42,6 +42,8 @@ def make_agentic_rag_service(
     # Pick the model ID based on provider
     if settings.provider == "bedrock":
         model = settings.bedrock.model_id
+    elif settings.provider == "ollama":
+        model = settings.ollama_model
     else:
         model = settings.openai_model
 

@@ -213,6 +213,11 @@ class Settings(BaseConfigSettings):
     openai_model: str = "gpt-4o-mini"
     openai_timeout: int = 300
 
+    # Local Ollama LLM (used when provider="ollama"; free/offline)
+    ollama_host: str = "http://localhost:11434"
+    ollama_model: str = "qwen3:4b"
+    ollama_timeout: int = 300
+
     # LLM provider: "openai" or "bedrock"
     provider: str = "openai"
 
