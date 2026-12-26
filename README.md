@@ -249,6 +249,11 @@ That makes it a solid base for production RAG workflows, research assistants, an
 
 ---
 
+## Credits
+
+- **Ratnadeep Bose** ([@r4tnadeepbose](https://github.com/r4tnadeepbose)) — project author & maintainer.
+- Built as part of hands-on learning in AI Guardrails, LLM Evals, Agentic Memory, and AgentOps.
+
 ## License
 
 This project is licensed under the **MIT License**. See [LICENSE](LICENSE).
