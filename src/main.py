@@ -10,6 +10,7 @@ from contextlib import asynccontextmanager
 import logfire
 import uvicorn
 from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
 from src.config import get_settings
 from src.db.factory import make_database
 from src.mcp_server.server import MCPContext, mcp, set_mcp_context
@@ -228,6 +229,11 @@ app.include_router(stream_router, prefix="/api/v1")
 app.include_router(agentic_ask.router)
 app.include_router(a2a_router)
 app.include_router(supervisor_router)
+
+# Custom single-file GUI served at /ui (gui/index.html; absent in Docker image -> skipped)
+_gui_dir = os.path.join(os.path.dirname(__file__), "..", "gui")
+if os.path.isdir(_gui_dir):
+    app.mount("/ui", StaticFiles(directory=_gui_dir, html=True), name="gui")
 
 # Mount MCP sub-app (lifespan is composed inside the main lifespan above)
 _mcp_settings = get_settings().mcp
