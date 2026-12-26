@@ -76,6 +76,19 @@
   .error { border-color: var(--bad); color: #ffd9d9; background: #331c26; }
   .hidden { display: none; }
   .foot { text-align: center; color: var(--dim); font-size: 12px; margin-top: 22px; }
+  .jsonbox {
+    margin: 0; white-space: pre-wrap; word-break: break-word; font-size: 12.5px;
+    line-height: 1.6; color: #d7def5; font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    max-height: 420px; overflow: auto;
+  }
+  .kv { display: grid; grid-template-columns: 220px 1fr; gap: 6px 14px; font-size: 13px; margin-top: 8px; }
+  .kv .k { color: var(--dim); }
+  .kv .v { color: var(--text); white-space: pre-wrap; word-break: break-word; }
+  .badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; border: 1px solid var(--line); }
+  .badge.ok { color: #bff3da; background: #163528; border-color: #2a6a4e; }
+  .badge.warn { color: #ffe3a8; background: #3a2d12; border-color: #7a5a1a; }
+  .badge.bad { color: #ffd0d0; background: #3a1820; border-color: #7a2e3a; }
+  .section-title { font-size: 13px; color: var(--dim); margin: 14px 0 6px; text-transform: uppercase; letter-spacing: .06em; }
 </style>
 </head>
 <body>
@@ -121,9 +134,24 @@
     <div class="answer" id="answer"></div>
     <div class="meta" id="meta"></div>
     <div class="sources hidden" id="sources"><h3>Sources</h3><div id="sourceList"></div></div>
-    <details id="reasoning" class="hidden">
-      <summary>🧭 Agent reasoning steps</summary>
-      <ol id="reasoningList"></ol>
+
+    <details id="guardrailsBox" class="hidden" open>
+      <summary>🛡️ Guardrails & trace (all details)</summary>
+      <div class="kv" id="guardrailKv"></div>
+      <div id="reasoningWrap" class="hidden">
+        <div class="section-title">Agent reasoning steps</div>
+        <ol id="reasoningList" style="margin:6px 0 0 18px; padding:0;"></ol>
+      </div>
+    </details>
+
+    <details id="requestBox" class="hidden" open>
+      <summary>📤 Full request (sent to API)</summary>
+      <pre class="jsonbox" id="requestJson"></pre>
+    </details>
+
+    <details id="responseBox" class="hidden" open>
+      <summary>📥 Full response (raw JSON from API)</summary>
+      <pre class="jsonbox" id="responseJson"></pre>
     </details>
   </div>
 
@@ -173,7 +201,10 @@
     $("resultCard").classList.remove("hidden");
     $("answer").textContent = ""; $("meta").innerHTML = "";
     $("sources").classList.add("hidden"); $("sourceList").innerHTML = "";
-    $("reasoning").classList.add("hidden"); $("reasoningList").innerHTML = "";
+    $("guardrailsBox").classList.add("hidden"); $("guardrailKv").innerHTML = "";
+    $("reasoningWrap").classList.add("hidden"); $("reasoningList").innerHTML = "";
+    $("requestBox").classList.add("hidden"); $("requestJson").textContent = "";
+    $("responseBox").classList.add("hidden"); $("responseJson").textContent = "";
   }
   function showError(msg) {
     const c = $("errorCard"); c.textContent = msg; c.classList.remove("hidden");
@@ -182,6 +213,68 @@
     $("meta").innerHTML = "";
     items.forEach(t => { const s = document.createElement("span"); s.textContent = t; $("meta").appendChild(s); });
   }
+  function esc(s) { return String(s ?? ""); }
+  function pretty(obj) { try { return JSON.stringify(obj, null, 2); } catch { return esc(obj); } }
+
+  function guardrailBadge(value) {
+    const v = String(value ?? "");
+    if (!v) return '<span class="badge warn">n/a (not returned by this mode)</span>';
+    const low = v.toLowerCase();
+    if (low.includes("passed") || low === "none") return '<span class="badge ok">' + esc(v) + '</span>';
+    if (low.includes("blocked") || low.includes("fail")) return '<span class="badge bad">' + esc(v) + '</span>';
+    return '<span class="badge warn">' + esc(v) + '</span>';
+  }
+
+  function addGuardrails(j, mode, t0) {
+    // Show guardrails/trace panel for agentic responses, or when any guardrail field is present.
+    const hasGuardrail = j && ("guardrail_filter" in j || "output_guardrail_filter" in j || "guardrail_score" in j || "reasoning_steps" in j || "trace_id" in j);
+    const kv = $("guardrailKv");
+    kv.innerHTML = "";
+
+    const rows = [
+      ["Mode", mode],
+      ["Endpoint", mode === "agentic" ? "/api/v1/ask-agentic" : (mode === "stream" ? "/api/v1/stream" : "/api/v1/ask")],
+      ["Input guardrail (filter/reason)", guardrailBadge(j?.guardrail_filter), true],
+      ["Input guardrail score", (j?.guardrail_score === 0 || j?.guardrail_score) ? esc(j.guardrail_score) + " / 100  (0=blocked, 100=allowed)" : "n/a"],
+      ["Output guardrail (grounding/safety)", guardrailBadge(j?.output_guardrail_filter), true],
+      ["Rewritten query", j?.rewritten_query ? "“" + esc(j.rewritten_query) + "”" : "none"],
+      ["Retrieval attempts", (j?.retrieval_attempts === 0 || j?.retrieval_attempts) ? esc(j.retrieval_attempts) : "n/a"],
+      ["Trace ID (Langfuse)", j?.trace_id ? esc(j.trace_id) : "n/a"],
+      ["Search mode", esc(j?.search_mode || "n/a")],
+      ["Chunks used", (j?.chunks_used === 0 || j?.chunks_used) ? esc(j.chunks_used) : "n/a"],
+      ["Total time", ((Date.now() - t0) / 1000).toFixed(2) + "s"],
+    ];
+
+    rows.forEach(([k, v, isHtml]) => {
+      const dk = document.createElement("div"); dk.className = "k"; dk.textContent = k;
+      const dv = document.createElement("div"); dv.className = "v";
+      if (isHtml) dv.innerHTML = v; else dv.textContent = v;
+      kv.appendChild(dk); kv.appendChild(dv);
+    });
+
+    // Reasoning steps
+    const steps = j?.reasoning_steps;
+    if (steps && steps.length) {
+      const ol = $("reasoningList"); ol.innerHTML = "";
+      steps.forEach(s => { const li = document.createElement("li"); li.textContent = s; ol.appendChild(li); });
+      $("reasoningWrap").classList.remove("hidden");
+    } else {
+      $("reasoningWrap").classList.add("hidden");
+      const dk = document.createElement("div"); dk.className = "k"; dk.textContent = "Reasoning steps";
+      const dv = document.createElement("div"); dv.className = "v"; dv.textContent = "n/a (only the Agentic mode returns reasoning/guardrail steps)";
+      kv.appendChild(dk); kv.appendChild(dv);
+    }
+
+    $("guardrailsBox").classList.remove("hidden");
+  }
+
+  function showRequestResponse(requestBody, responseObj) {
+    $("requestJson").textContent = pretty(requestBody);
+    $("requestBox").classList.remove("hidden");
+    $("responseJson").textContent = pretty(responseObj);
+    $("responseBox").classList.remove("hidden");
+  }
+
   function addSources(list) {
     if (!list || !list.length) return;
     const box = $("sourceList"); box.innerHTML = "";
@@ -196,12 +289,6 @@
       a.target = "_blank"; a.rel = "noopener"; box.appendChild(a);
     });
     $("sources").classList.remove("hidden");
-  }
-  function addReasoning(steps) {
-    if (!steps || !steps.length) return;
-    const ol = $("reasoningList"); ol.innerHTML = "";
-    steps.forEach(s => { const li = document.createElement("li"); li.textContent = s; ol.appendChild(li); });
-    $("reasoning").classList.remove("hidden");
   }
 
   async function ask() {
@@ -219,27 +306,50 @@
       else await askJson(mode === "agentic" ? "/api/v1/ask-agentic" : "/api/v1/ask", body, t0);
     } catch (e) {
       showError("Something went wrong: " + e.message + " — check the API is running (uvicorn on :8001) and try again.");
+      // still show the request so the user can inspect what was sent
+      if ($("requestBox").classList.contains("hidden")) {
+        const url = mode === "stream" ? "/api/v1/stream" : (mode === "agentic" ? "/api/v1/ask-agentic" : "/api/v1/ask");
+        showRequestResponse({ url, method: "POST", body }, { error: e.message });
+      }
+      if ($("guardrailsBox").classList.contains("hidden")) {
+        addGuardrails({ guardrail_filter: null, output_guardrail_filter: null, reasoning_steps: [] }, mode, t0);
+      }
     } finally { showThinking(false); }
   }
 
   async function askJson(url, body, t0) {
     const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-    if (!r.ok) throw new Error("API returned " + r.status + " " + (await r.text()).slice(0, 300));
-    const j = await r.json();
+    const rawText = await r.text();
+    let j;
+    try { j = JSON.parse(rawText); } catch { throw new Error("API returned " + r.status + " non-JSON: " + rawText.slice(0, 300)); }
+    if (!r.ok) {
+      showRequestResponse({ url, method: "POST", body }, { http_status: r.status, ...j });
+      addGuardrails(j, mode, t0);
+      throw new Error("API returned " + r.status + " " + rawText.slice(0, 300));
+    }
     $("answer").textContent = j.answer || "(empty answer)";
     const meta = ["mode: " + (j.search_mode || "?"), "chunks used: " + (j.chunks_used ?? "?"), "time: " + ((Date.now() - t0) / 1000).toFixed(1) + "s"];
-    if ($("provider").value) meta.push("provider: " + $("provider").value);
+    if (body.provider) meta.push("provider: " + body.provider);
     if (j.retrieval_attempts != null) meta.push("retrieval attempts: " + j.retrieval_attempts);
     if (j.rewritten_query) meta.push("rewritten: “" + j.rewritten_query + "”");
-    if (j.guardrail_filter) meta.push("guardrail: " + j.guardrail_filter);
-    addMeta(meta); addSources(j.sources); addReasoning(j.reasoning_steps);
+    if (j.guardrail_filter) meta.push("input guardrail: " + j.guardrail_filter);
+    if (j.output_guardrail_filter) meta.push("output guardrail: " + j.output_guardrail_filter);
+    addMeta(meta);
+    addSources(j.sources);
+    addGuardrails(j, mode, t0);
+    showRequestResponse({ url, method: "POST", body }, j);
   }
 
   async function askStream(body, t0) {
-    const r = await fetch("/api/v1/stream", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-    if (!r.ok || !r.body) throw new Error("Stream failed with status " + r.status);
+    const url = "/api/v1/stream";
+    const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    if (!r.ok || !r.body) {
+      const errText = await r.text().catch(() => "");
+      showRequestResponse({ url, method: "POST", body }, { http_status: r.status, error: errText.slice(0, 1000) });
+      throw new Error("Stream failed with status " + r.status + " " + errText.slice(0, 200));
+    }
     const reader = r.body.getReader(); const dec = new TextDecoder();
-    let buf = "", meta = null;
+    let buf = "", meta = null, finalAnswer = "", chunks = [], rawEvents = [];
     for (;;) {
       const { value, done } = await reader.read();
       if (done) break;
@@ -248,15 +358,33 @@
       for (const line of lines) {
         if (!line.startsWith("data:")) continue;
         let j; try { j = JSON.parse(line.slice(5).trim()); } catch { continue; }
-        if (j.chunk) $("answer").textContent += j.chunk;
+        rawEvents.push(j);
+        if (j.chunk) { $("answer").textContent += j.chunk; chunks.push(j.chunk); }
         if (j.sources && meta === null && !j.done) { meta = j; addSources(j.sources); }
-        if (j.done && j.answer && !$("answer").textContent) $("answer").textContent = j.answer;
+        if (j.error) { throw new Error(j.error); }
+        if (j.done) { if (j.answer) finalAnswer = j.answer; }
       }
     }
-    const streamMeta = ["mode: " + (meta?.search_mode || "stream"), "chunks used: " + (meta?.chunks_used ?? "?"), "time: " + ((Date.now() - t0) / 1000).toFixed(1) + "s"];
-    if ($("provider").value) streamMeta.push("provider: " + $("provider").value);
+    const answer = finalAnswer || $("answer").textContent || "(no answer text)";
+    if (!$("answer").textContent) $("answer").textContent = answer;
+    const responseObj = {
+      query: body.query,
+      answer: answer,
+      sources: meta?.sources || [],
+      chunks_used: meta?.chunks_used ?? null,
+      search_mode: meta?.search_mode || "stream",
+      // stream endpoint does not expose guardrail fields; show that explicitly
+      guardrail_filter: null,
+      output_guardrail_filter: null,
+      reasoning_steps: [],
+      note: "Stream endpoint returns answer text + metadata events (no agentic guardrail fields). Use Agentic mode to see guardrail decisions/reasoning.",
+      _stream_events_count: rawEvents.length,
+    };
+    const streamMeta = ["mode: " + (responseObj.search_mode || "stream"), "chunks used: " + (responseObj.chunks_used ?? "?"), "time: " + ((Date.now() - t0) / 1000).toFixed(1) + "s"];
+    if (body.provider) streamMeta.push("provider: " + body.provider);
     addMeta(streamMeta);
-    if (!$("answer").textContent) $("answer").textContent = "(no answer text)";
+    addGuardrails(responseObj, "stream", t0);
+    showRequestResponse({ url, method: "POST", body }, responseObj);
   }
 </script>
 </body>
