@@ -16,27 +16,30 @@ class OpenAILLMClient:
     def __init__(self, settings: Settings):
         self.api_key = settings.openai_api_key
         self.timeout = settings.openai_timeout
+        # Provider default model + optional base_url override let subclasses
+        # (e.g. Groq) reuse this client against OpenAI-compatible endpoints.
+        self.default_model = getattr(settings, "openai_model", "gpt-4o-mini")
+        self.base_url: Optional[str] = None
         self.prompt_builder = RAGPromptBuilder()
         self.response_parser = ResponseParser()
         self._async_client: Optional[AsyncOpenAI] = None
 
     def _get_async_client(self) -> AsyncOpenAI:
         if self._async_client is None:
-            self._async_client = AsyncOpenAI(
-                api_key=self.api_key,
-                timeout=float(self.timeout),
-            )
+            kwargs = {"api_key": self.api_key, "timeout": float(self.timeout)}
+            if self.base_url:
+                kwargs["base_url"] = self.base_url
+            self._async_client = AsyncOpenAI(**kwargs)
         return self._async_client
 
     def get_langchain_model(self, model: str, temperature: float = 0.0):
         """Return a LangChain ChatOpenAI instance for use in agent nodes."""
         from langchain_openai import ChatOpenAI
 
-        return ChatOpenAI(
-            model=model,
-            api_key=self.api_key,
-            temperature=temperature,
-        )
+        kwargs = {"model": model, "api_key": self.api_key, "temperature": temperature}
+        if self.base_url:
+            kwargs["base_url"] = self.base_url
+        return ChatOpenAI(**kwargs)
 
     async def health_check(self) -> Dict[str, Any]:
         """Check OpenAI API connectivity."""
@@ -66,7 +69,7 @@ class OpenAILLMClient:
     ) -> Dict[str, Any]:
         """Generate a RAG answer using retrieved chunks via OpenAI chat completions."""
         try:
-            model = model or "gpt-4o-mini"
+            model = model or self.default_model
             prompt = self.prompt_builder.create_rag_prompt(query, chunks)
             client = self._get_async_client()
 
@@ -131,7 +134,7 @@ class OpenAILLMClient:
     ):
         """Stream a RAG answer using OpenAI streaming chat completions."""
         try:
-            model = model or "gpt-4o-mini"
+            model = model or self.default_model
             prompt = self.prompt_builder.create_rag_prompt(query, chunks)
             client = self._get_async_client()
 

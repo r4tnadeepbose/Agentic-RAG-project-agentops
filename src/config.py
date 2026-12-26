@@ -218,6 +218,11 @@ class Settings(BaseConfigSettings):
     ollama_model: str = "qwen3:4b"
     ollama_timeout: int = 300
 
+    # Groq (OpenAI-compatible cloud API, generous free tier; provider="groq")
+    groq_api_key: str = ""
+    groq_model: str = "llama-3.1-8b-instant"
+    groq_timeout: int = 120
+
     # LLM provider: "openai" or "bedrock"
     provider: str = "openai"
 

@@ -26,6 +26,7 @@ from src.services.cache.factory import make_cache_client
 from src.services.embeddings.factory import make_embeddings_service
 from src.services.langfuse.factory import make_langfuse_tracer
 from src.services.logfire.factory import configure_logfire
+from src.services.groq_llm.factory import make_groq_llm_client
 from src.services.ollama.factory import make_ollama_client
 from src.services.openai_llm.factory import make_openai_llm_client
 from src.services.opensearch.factory import make_opensearch_client
@@ -98,6 +99,9 @@ async def lifespan(app: FastAPI):
         elif settings.provider == "ollama":
             app.state.llm_client = make_ollama_client()
             logger.info(f"LLM provider: Ollama local (model={settings.ollama_model}, host={settings.ollama_host})")
+        elif settings.provider == "groq":
+            app.state.llm_client = make_groq_llm_client()
+            logger.info(f"LLM provider: Groq cloud free tier (model={settings.groq_model})")
         else:
             app.state.llm_client = make_openai_llm_client()
             logger.info(f"LLM provider: OpenAI (model={settings.openai_model})")
@@ -135,6 +139,8 @@ async def lifespan(app: FastAPI):
                 if settings.provider == "bedrock"
                 else settings.ollama_model
                 if settings.provider == "ollama"
+                else settings.groq_model
+                if settings.provider == "groq"
                 else settings.openai_model
             ),
         )
