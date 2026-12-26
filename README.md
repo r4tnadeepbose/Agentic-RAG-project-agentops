@@ -3,6 +3,7 @@
 <div align="center">
   <h3>Agentic RAG for research papers — grounded answers, guardrails, and full traceability.</h3>
   <p>Ask questions about arXiv papers and get answers backed by retrieved evidence, with a visible pipeline, safety guardrails, and observability built in.</p>
+  <p><a href="https://github.com/r4tnadeepbose/Agentic-RAG-project-agentops"><strong>Repository</strong></a></p>
 </div>
 
 <p align="center">
