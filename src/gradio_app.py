@@ -1,6 +1,7 @@
 import json
 import logging
 import os
+import sys
 from typing import Iterator
 
 import gradio as gr
@@ -213,6 +214,11 @@ def create_gradio_interface():
 
 def main():
     """Main entry point for the Gradio app"""
+    # Windows consoles default to cp1252, which cannot encode emoji — force UTF-8.
+    try:
+        sys.stdout.reconfigure(encoding="utf-8")
+    except Exception:
+        pass
     print("🚀 Starting arXiv Paper Curator Gradio Interface...")
     print(f"📡 API Base URL: {API_BASE_URL}")
 
