@@ -12,6 +12,10 @@ services:
     depends_on:
       opensearch:
         condition: service_healthy
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
     healthcheck:
       test: [ "CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health')\"" ]
       interval: 30s
@@ -21,8 +25,13 @@ services:
     env_file:
       - .env
     environment:
-      # Override OpenSearch host for container networking
+      # Override hosts for container networking (local services, no cloud)
       - OPENSEARCH__HOST=http://opensearch:9200
+      - POSTGRES_DATABASE_URL=postgresql+psycopg2://rag_user:rag_pass_local_dev@postgres:5432/rag_db
+      - REDIS__URL=redis://redis:6379
+      # Dockerized API talks to the host's Ollama (needs OLLAMA_HOST=0.0.0.0:11434 on the host;
+      # the recommended local mode runs the API on the host instead — see GETTING-STARTED.md)
+      - OLLAMA_HOST=http://host.docker.internal:11434
     dns:
       - 8.8.8.8
       - 1.1.1.1
@@ -79,6 +88,48 @@ services:
     networks:
       - rag-network
 
+  # PostgreSQL — local paper metadata + Airflow DB (replaces Neon, free)
+  # Dev-only credentials; host port 5433 avoids clashes with a local Postgres on 5432.
+  postgres:
+    image: postgres:16-alpine
+    container_name: rag-postgres
+    environment:
+      - POSTGRES_USER=rag_user
+      - POSTGRES_PASSWORD=rag_pass_local_dev
+      - POSTGRES_DB=rag_db
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U rag_user -d rag_db" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    restart: unless-stopped
+    networks:
+      - rag-network
+
+  # Redis — local exact-match cache (replaces Upstash, free)
+  # Host port 6380 avoids clashes with a local Redis on 6379.
+  redis:
+    image: redis:7-alpine
+    container_name: rag-redis
+    ports:
+      - "6380:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+    networks:
+      - rag-network
+
   # Airflow — daily arXiv ingestion DAG
   airflow:
     build:
@@ -88,12 +139,20 @@ services:
     depends_on:
       opensearch:
         condition: service_healthy
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
     env_file:
       - .env
     environment:
       - AIRFLOW_HOME=/opt/airflow
       - PYTHONPATH=/opt/airflow/src
       - OPENSEARCH__HOST=http://opensearch:9200
+      # Airflow app DB + metadata DB are the same local Postgres
+      - AIRFLOW__DATABASE__SQL_ALCHEMY_CONN=postgresql+psycopg2://rag_user:rag_pass_local_dev@postgres:5432/rag_db
+      - POSTGRES_DATABASE_URL=postgresql+psycopg2://rag_user:rag_pass_local_dev@postgres:5432/rag_db
+      - REDIS__URL=redis://redis:6379
       # Suppress FutureWarnings emitted by Airflow's own internal config
       # migration code (core/sql_alchemy_conn → database/sql_alchemy_conn).
       # Our env var AIRFLOW__DATABASE__SQL_ALCHEMY_CONN is already correct.
@@ -129,6 +188,8 @@ services:
 volumes:
   opensearch_data:
   airflow_logs:
+  postgres_data:
+  redis_data:
 
 networks:
   rag-network:
